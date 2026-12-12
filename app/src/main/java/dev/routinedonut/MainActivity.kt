@@ -94,6 +94,10 @@ fun Home(store: Store) {
         if (detail != null) detail = null else history = false
     }
     var plans by remember { mutableStateOf(store.load()) }
+    DisposableEffect(store) {
+        val stop = store.observe { plans = it }
+        onDispose { stop() }
+    }
     fun update(list: List<Plan>) {
         store.save(list)
         refresh(context)
@@ -110,10 +114,11 @@ fun Home(store: Store) {
     }
     draft?.let { d ->
         Editor(d, { draft = null }) { changed, single ->
+            val current = plans.firstOrNull { it.id == d.plan.id } ?: d.plan
             val remaining = plans.filterNot { it.id == d.plan.id }
             if (single) {
                 val origin = d.origin!!
-                val old = d.plan.copy(except = d.plan.except + origin)
+                val old = current.copy(except = current.except + origin)
                 val replacement =
                     changed?.let {
                         Plan(
@@ -122,11 +127,11 @@ fun Home(store: Store) {
                             it.start,
                             it.end,
                             it.color,
-                            completed = it.completed.filter { day -> day == origin }.toSet(),
+                            completed = current.completed.filter { day -> day == origin }.toSet(),
                         )
                     }
                 update(remaining + old + listOfNotNull(replacement))
-            } else update(remaining + listOfNotNull(changed))
+            } else update(remaining + listOfNotNull(changed?.copy(completed = current.completed)))
             draft = null
         }
         return

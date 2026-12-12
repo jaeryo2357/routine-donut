@@ -12,6 +12,15 @@ private fun JSONArray.dates() = items().map(LocalDate::parse).toSet()
 class Store(context: Context) {
     private val prefs = context.getSharedPreferences("routine", Context.MODE_PRIVATE)
 
+    fun observe(onChange: (List<Plan>) -> Unit): () -> Unit {
+        val listener =
+            android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                if (key == "plans") onChange(load())
+            }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        return { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
     fun load(): List<Plan> {
         val array = JSONArray(prefs.getString("plans", "[]")!!)
         return (0 until array.length()).map { i ->

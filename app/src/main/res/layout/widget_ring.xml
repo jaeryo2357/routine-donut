@@ -1,0 +1,17 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/ring" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitCenter" android:src="@drawable/donut" android:importantForAccessibility="no"/>
+    <LinearLayout android:id="@+id/centerText" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_gravity="center" android:orientation="vertical" android:gravity="center">
+        <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"
+            android:fontFamily="@font/pretendard_semibold" android:textSize="15sp" android:textColor="#382C29" android:text="루틴도넛"/>
+        <TextView android:id="@+id/time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="3dp" android:includeFontPadding="false" android:fontFamily="@font/pretendard"
+            android:maxLines="1" android:textSize="12sp" android:textColor="#6C605B"/>
+        <Chronometer android:id="@+id/countdown" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="3dp" android:includeFontPadding="false" android:fontFamily="@font/pretendard"
+            android:visibility="gone" android:maxLines="1" android:textSize="12sp" android:textColor="#9D4658"/>
+    </LinearLayout>
+</FrameLayout>

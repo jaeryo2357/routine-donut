@@ -6,15 +6,31 @@ import android.appwidget.*
 import android.content.*
 import android.content.pm.PackageManager
 import android.os.Build
-import android.widget.RemoteViews
 import java.time.*
 
 private const val CHANNEL = "starts"
 private const val BOUNDARY = "dev.routinedonut.BOUNDARY"
 private const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
+class DayWidget : AppWidgetProvider() {
+    override fun onReceive(context: Context, intent: Intent) = refresh(context)
+}
+
 class TodayWidget : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == CHECK) {
+            val key = intent.getStringExtra("key") ?: return
+            val store = Store(context)
+            val plans = store.load()
+            val updated =
+                applyWidgetCheck(
+                    plans,
+                    key,
+                    intent.getBooleanExtra("checked", false),
+                    LocalDateTime.now(),
+                )
+            if (updated != plans) store.save(updated)
+        }
         refresh(context, if (intent.action == BOUNDARY) intent.getLongExtra("time", 0) else 0)
     }
 }
@@ -25,8 +41,6 @@ fun refresh(context: Context, alarmTime: Long = 0) {
     val plans = Store(context).load()
     val day = pieces(plans, date)
     val active = day.filter { it.active(now) && !it.done }
-    val current =
-        active.firstOrNull() ?: day.firstOrNull { it.plan.at(it.origin) > now && !it.done }
     val open =
         PendingIntent.getActivity(
             context,
@@ -34,30 +48,7 @@ fun refresh(context: Context, alarmTime: Long = 0) {
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
             FLAGS,
         )
-    val widgets = AppWidgetManager.getInstance(context)
-    val provider = ComponentName(context, TodayWidget::class.java)
-    if (widgets.getAppWidgetIds(provider).isNotEmpty()) {
-        val views = RemoteViews(context.packageName, R.layout.widget)
-        views.setTextViewText(
-            R.id.time,
-            when {
-                current == null -> "루틴도넛"
-                active.isEmpty() -> "다음 · " + clock(current.from)
-                else -> "지금 · " + clock(current.plan.end) + "까지"
-            },
-        )
-        views.setTextViewText(
-            R.id.title,
-            current?.plan?.title.orEmpty() +
-                when {
-                    active.size > 1 -> " 외 ${active.size-1}개"
-                    current == null -> "남은 일정이 없어요"
-                    else -> ""
-                },
-        )
-        views.setOnClickPendingIntent(R.id.widget, open)
-        widgets.updateAppWidget(provider, views)
-    }
+    val hasWidgets = renderWidgets(context, WidgetState(day, now), open)
     val zone = ZoneId.systemDefault()
     fun millis(t: LocalDateTime) = t.atZone(zone).toInstant().toEpochMilli()
     val manager = context.getSystemService(NotificationManager::class.java)
@@ -96,7 +87,9 @@ fun refresh(context: Context, alarmTime: Long = 0) {
             plan.occurrencesFrom(from).firstOrNull()?.let(plan::at)
         }
     val next =
-        (nextStarts + day.map { it.finish })
+        (nextStarts +
+                day.map { it.finish } +
+                if (hasWidgets) listOf(date.plusDays(1).atStartOfDay()) else emptyList())
             .map(::millis)
             .filter { it > System.currentTimeMillis() }
             .minOrNull()

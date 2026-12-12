@@ -1,13 +1,5 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical"
-    android:padding="14dp" android:orientation="horizontal" android:id="@+id/widget"
-    android:background="@drawable/widget_background">
-    <ImageView android:layout_width="38dp" android:layout_height="38dp" android:src="@drawable/donut"/>
-    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-        android:layout_marginStart="12dp" android:orientation="vertical">
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/time"
-            android:textSize="13sp" android:textColor="#9D4658" android:text="루틴도넛"/>
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/title"
-            android:textSize="17sp" android:textColor="#382C29" android:maxLines="2" android:ellipsize="end" android:text="오늘 일정"/>
-    </LinearLayout>
-</LinearLayout>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_background" android:padding="6dp">
+    <include layout="@layout/widget_ring"/>
+</FrameLayout>
