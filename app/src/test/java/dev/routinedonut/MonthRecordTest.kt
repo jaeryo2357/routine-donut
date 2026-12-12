@@ -68,24 +68,35 @@ class MonthRecordTest {
     }
 
     @Test
-    fun decemberDetailStopsAtYearEndUntilJanuaryStarts() {
-        val lastDay = LocalDate.of(2026, 12, 31)
-        val january = lastDay.plusDays(1)
-        assertTrue(canOpenHistory(lastDay, day))
-        assertFalse(canOpenHistory(january, day))
-        assertTrue(canOpenHistory(january, january))
+    fun nextYearPlansAreVisibleWithoutAffectingProgress() {
+        val january = month.plusMonths(1)
+        val r = MonthRecord(january, now, listOf(plan.copy(first = january.atDay(1))))
+        assertEquals(1, r.upcoming)
+        assertEquals(1, r.days.first().upcoming)
+        assertEquals(0, r.due)
+        assertNull(r.percent)
     }
 
     @Test
-    fun previousMonthCanAdvanceIntoCurrentMonth() {
-        assertTrue(canOpenHistory(LocalDate.of(2026, 11, 30).plusDays(1), day))
+    fun futureRecurrencesSkipExceptions() {
+        val january = month.plusMonths(1)
+        val r =
+            MonthRecord(
+                january,
+                now,
+                listOf(plan.copy(days = (1..7).toSet(), except = setOf(january.atDay(2)))),
+            )
+        assertEquals(30, r.upcoming)
+        assertEquals(0, r.days[1].upcoming)
     }
 
     @Test
-    fun leapDayIsIncludedButMarchIsNot() {
-        val february = LocalDate.of(2024, 2, 1)
-        assertTrue(canOpenHistory(february.plusDays(28), february))
-        assertFalse(canOpenHistory(february.plusDays(29), february))
+    fun scheduledOccurrenceMovesIntoProgressAtStartTime() {
+        val before = MonthRecord(month, now.minusMinutes(1), listOf(plan))
+        val after = MonthRecord(month, now, listOf(plan))
+        assertEquals(1, before.upcoming)
+        assertEquals(0, after.upcoming)
+        assertEquals(1, after.due)
     }
 
     @Test

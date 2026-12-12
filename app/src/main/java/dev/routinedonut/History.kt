@@ -85,24 +85,24 @@ fun HistoryMonth(
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "이전 달")
             }
             Text("${month.year}년 ${month.monthValue}월", fontWeight = semi, fontSize = 17.sp)
-            IconButton(
-                { onMonth(month.plusMonths(1)) },
-                enabled = canOpenHistory(month.plusMonths(1).atDay(1), today),
-            ) {
+            IconButton({ onMonth(month.plusMonths(1)) }) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "다음 달")
             }
         }
+        val futureMonth = month > YearMonth.from(today)
         Column(Modifier.padding(start = 8.dp, top = 22.dp, bottom = 26.dp)) {
-            Text("일정 달성률", color = secondary, fontSize = 14.sp)
+            Text(if (futureMonth) "예정 일정" else "일정 달성률", color = secondary, fontSize = 14.sp)
             Text(
-                record.percent?.let { "$it%" } ?: "—",
+                if (futureMonth) "${record.upcoming}개" else record.percent?.let { "$it%" } ?: "—",
                 fontSize = 36.sp,
                 lineHeight = 44.sp,
                 fontWeight = semi,
                 color = ink,
             )
             Text(
-                if (record.due == 0) "아직 집계할 일정이 없어요" else "일정 ${record.due}개 중 ${record.done}개 완료",
+                if (futureMonth) "날짜를 눌러 일정을 확인하거나 추가하세요"
+                else if (record.due == 0) "아직 집계할 일정이 없어요"
+                else "일정 ${record.due}개 중 ${record.done}개 완료",
                 fontSize = 15.sp,
                 color = secondary,
             )
@@ -124,13 +124,14 @@ fun HistoryMonth(
                 }
             }
         }
-        Text(
-            "날짜 둘레는 그날 시작한 일정의 완료 비율이에요.\n아직 시작하지 않은 일정은 제외해요.",
-            Modifier.padding(horizontal = 8.dp, vertical = 22.dp),
-            fontSize = 13.sp,
-            lineHeight = 20.sp,
-            color = secondary,
-        )
+        if (!futureMonth)
+            Text(
+                "날짜 둘레는 그날 시작한 일정의 완료 비율이에요.\n아직 시작하지 않은 일정은 제외해요.",
+                Modifier.padding(horizontal = 8.dp, vertical = 22.dp),
+                fontSize = 13.sp,
+                lineHeight = 20.sp,
+                color = secondary,
+            )
     }
 }
 
@@ -147,7 +148,7 @@ private fun DayCell(day: DayRecord, today: LocalDate, modifier: Modifier, select
             contentDescription = (if (current) "오늘 " else "") + day.date.label()
             stateDescription =
                 when {
-                    future -> "예정"
+                    future -> if (day.upcoming > 0) "예정 일정 ${day.upcoming}개" else "일정 없음"
                     day.due == 0 -> "시작한 일정 없음"
                     else -> "${day.due}개 중 ${day.done}개 완료"
                 }
@@ -157,6 +158,13 @@ private fun DayCell(day: DayRecord, today: LocalDate, modifier: Modifier, select
         Canvas(Modifier.size(42.dp)) {
             val width = 3.dp.toPx()
             if (current) drawCircle(Color(0xFFF9DFDE), radius = size.minDimension * .38f)
+            if (future && day.upcoming > 0) {
+                drawCircle(
+                    accent,
+                    radius = 2.5.dp.toPx(),
+                    center = center.copy(y = size.height - 4.dp.toPx()),
+                )
+            }
             if (day.due > 0) {
                 drawCircle(
                     Color(0xFFE5DFD9),

@@ -86,7 +86,6 @@ fun Home(store: Store) {
     val date = (if (history) detail else selected)?.let(LocalDate::ofEpochDay) ?: today
     fun navigate(day: LocalDate) {
         if (history) {
-            if (!canOpenHistory(day, today)) return
             detail = day.toEpochDay()
             monthStart = day.withDayOfMonth(1).toEpochDay()
         } else selected = day.toEpochDay()
@@ -166,17 +165,10 @@ fun Home(store: Store) {
                             "달력으로 돌아가기",
                             Modifier.padding(end = 6.dp).size(18.dp),
                         )
-                    Text(
-                        dayTitle(date, today, history),
-                        fontSize = 16.sp,
-                        color = ink,
-                    )
+                    Text(dayTitle(date, today, history), fontSize = 16.sp, color = ink)
                 }
                 val nextDay = date.plusDays(1)
-                IconButton(
-                    { navigate(nextDay) },
-                    enabled = !history || canOpenHistory(nextDay, today),
-                ) {
+                IconButton({ navigate(nextDay) }) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "다음 날")
                 }
             }
