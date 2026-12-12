@@ -85,7 +85,10 @@ fun HistoryMonth(
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "이전 달")
             }
             Text("${month.year}년 ${month.monthValue}월", fontWeight = semi, fontSize = 17.sp)
-            IconButton({ onMonth(month.plusMonths(1)) }, enabled = month < YearMonth.from(today)) {
+            IconButton(
+                { onMonth(month.plusMonths(1)) },
+                enabled = canOpenHistory(month.plusMonths(1).atDay(1), today),
+            ) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "다음 달")
             }
         }

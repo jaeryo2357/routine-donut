@@ -66,4 +66,32 @@ class MonthRecordTest {
         assertEquals(4, feb.offset)
         assertEquals(0, MonthRecord(YearMonth.of(2026, 2), now, emptyList()).offset)
     }
+
+    @Test
+    fun decemberDetailStopsAtYearEndUntilJanuaryStarts() {
+        val lastDay = LocalDate.of(2026, 12, 31)
+        val january = lastDay.plusDays(1)
+        assertTrue(canOpenHistory(lastDay, day))
+        assertFalse(canOpenHistory(january, day))
+        assertTrue(canOpenHistory(january, january))
+    }
+
+    @Test
+    fun previousMonthCanAdvanceIntoCurrentMonth() {
+        assertTrue(canOpenHistory(LocalDate.of(2026, 11, 30).plusDays(1), day))
+    }
+
+    @Test
+    fun leapDayIsIncludedButMarchIsNot() {
+        val february = LocalDate.of(2024, 2, 1)
+        assertTrue(canOpenHistory(february.plusDays(28), february))
+        assertFalse(canOpenHistory(february.plusDays(29), february))
+    }
+
+    @Test
+    fun onlyTodayInPlannerUsesRelativeTitle() {
+        assertEquals("오늘", dayTitle(day, day, false))
+        assertEquals("12월 14일 월요일", dayTitle(day.plusDays(1), day, false))
+        assertEquals("2026년 12월 13일 (일)", dayTitle(day, day, true))
+    }
 }

@@ -5,6 +5,9 @@ import java.time.LocalDateTime
 import java.time.YearMonth
 import kotlin.math.roundToInt
 
+fun canOpenHistory(target: LocalDate, today: LocalDate): Boolean =
+    target <= YearMonth.from(today).atEndOfMonth()
+
 data class DayRecord(val date: LocalDate, val due: Int, val done: Int) {
     val fraction
         get() = if (due == 0) 0f else done.toFloat() / due

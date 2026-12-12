@@ -86,6 +86,7 @@ fun Home(store: Store) {
     val date = (if (history) detail else selected)?.let(LocalDate::ofEpochDay) ?: today
     fun navigate(day: LocalDate) {
         if (history) {
+            if (!canOpenHistory(day, today)) return
             detail = day.toEpochDay()
             monthStart = day.withDayOfMonth(1).toEpochDay()
         } else selected = day.toEpochDay()
@@ -166,17 +167,16 @@ fun Home(store: Store) {
                             Modifier.padding(end = 6.dp).size(18.dp),
                         )
                     Text(
-                        date.format(
-                            DateTimeFormatter.ofPattern(
-                                if (history) "yyyy년 M월 d일 (E)" else "M월 d일 EEEE",
-                                Locale.KOREAN,
-                            )
-                        ),
+                        dayTitle(date, today, history),
                         fontSize = 16.sp,
                         color = ink,
                     )
                 }
-                IconButton({ navigate(date.plusDays(1)) }) {
+                val nextDay = date.plusDays(1)
+                IconButton(
+                    { navigate(nextDay) },
+                    enabled = !history || canOpenHistory(nextDay, today),
+                ) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "다음 날")
                 }
             }
@@ -289,4 +289,10 @@ fun Home(store: Store) {
             history = showHistory
         }
     }
+}
+
+internal fun dayTitle(date: LocalDate, today: LocalDate, history: Boolean): String {
+    if (!history && date == today) return "오늘"
+    val pattern = if (history) "yyyy년 M월 d일 (E)" else "M월 d일 EEEE"
+    return date.format(DateTimeFormatter.ofPattern(pattern, Locale.KOREAN))
 }
