@@ -163,6 +163,7 @@ fun Donut(date: LocalDate, now: LocalDateTime, entries: List<Piece>, create: (In
                         Text(clock(minute), color = secondary, fontSize = 14.sp)
                         Text(
                             item.plan.title,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                             fontSize = 19.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

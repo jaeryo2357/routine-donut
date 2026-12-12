@@ -27,14 +27,18 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
 
+val appFont =
+    FontFamily(Font(R.font.pretendard), Font(R.font.pretendard_semibold, FontWeight.SemiBold))
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         // The app always paints a light surface, even when the device uses dark mode.
-        val lightBar = SystemBarStyle.light(
-            scrim = android.graphics.Color.TRANSPARENT,
-            darkScrim = android.graphics.Color.BLACK,
-        )
+        val lightBar =
+            SystemBarStyle.light(
+                scrim = android.graphics.Color.TRANSPARENT,
+                darkScrim = android.graphics.Color.BLACK,
+            )
         enableEdgeToEdge(statusBarStyle = lightBar, navigationBarStyle = lightBar)
         val store = Store(this)
         refresh(this)
@@ -49,11 +53,7 @@ class MainActivity : ComponentActivity() {
                     )
             ) {
                 Surface(Modifier.fillMaxSize()) {
-                    ProvideTextStyle(
-                        LocalTextStyle.current.copy(
-                            fontFamily = FontFamily(Font(R.font.pretendard))
-                        )
-                    ) {
+                    ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = appFont)) {
                         Home(store)
                     }
                 }
@@ -87,10 +87,41 @@ fun Home(store: Store) {
         plans = list
     }
     val itemsToday = remember(plans, date) { pieces(plans, date) }
+    val listState = key(date) { rememberLazyListState() }
     var draft by remember { mutableStateOf<Draft?>(null) }
-    var templates by remember { mutableStateOf(false) }
+    var copying by rememberSaveable { mutableStateOf(false) }
     fun add(a: Int, b: Int) {
         draft = Draft(Plan("", date, a, b, plans.size % colors.size))
+    }
+    draft?.let { d ->
+        Editor(d, { draft = null }) { changed, single ->
+            val remaining = plans.filterNot { it.id == d.plan.id }
+            if (single) {
+                val origin = d.origin!!
+                val old = d.plan.copy(except = d.plan.except + origin)
+                val replacement =
+                    changed?.let {
+                        Plan(
+                            it.title,
+                            origin,
+                            it.start,
+                            it.end,
+                            it.color,
+                            completed = it.completed.filter { day -> day == origin }.toSet(),
+                        )
+                    }
+                update(remaining + old + listOfNotNull(replacement))
+            } else update(remaining + listOfNotNull(changed))
+            draft = null
+        }
+        return
+    }
+    if (copying) {
+        CopyDay(store, plans, date, { copying = false }) { additions ->
+            update(plans + additions)
+            copying = false
+        }
+        return
     }
     Column(
         Modifier.safeDrawingPadding()
@@ -120,14 +151,22 @@ fun Home(store: Store) {
             }
         }
         key(date) {
-            LazyColumn(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            LazyColumn(
+                Modifier.weight(1f),
+                state = listState,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 item { Donut(date, now, itemsToday, ::add) }
                 item {
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(if (date == now.toLocalDate()) "오늘 일정" else "일정", fontSize = 15.sp)
+                        Text(
+                            if (date == now.toLocalDate()) "오늘 일정" else "일정",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                        )
                         Spacer(Modifier.width(10.dp))
                         Text(
                             "${itemsToday.count{it.done}} / ${itemsToday.size} 완료",
@@ -135,7 +174,7 @@ fun Home(store: Store) {
                             color = secondary,
                         )
                         Spacer(Modifier.weight(1f))
-                        TextButton({ templates = true }) { Text("템플릿") }
+                        TextButton({ copying = true }) { Text("가져오기", fontFamily = appFont) }
                         IconButton({
                             val a = now.hour * 60 + now.minute
                             add(a, (a + 60) % DAY)
@@ -176,7 +215,7 @@ fun Home(store: Store) {
                                 .background(colors[p.color], CircleShape)
                         )
                         Column(Modifier.weight(1f)) {
-                            Text(p.title, fontSize = 17.sp)
+                            Text(p.title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                             val note =
                                 listOfNotNull(
                                     if (active) "진행 중" else null,
@@ -214,107 +253,4 @@ fun Home(store: Store) {
                 Text("오늘로 돌아가기")
             }
     }
-    draft?.let { d ->
-        Editor(d, { draft = null }) { changed, single ->
-            val remaining = plans.filterNot { it.id == d.plan.id }
-            if (single) {
-                val origin = d.origin!!
-                val old = d.plan.copy(except = d.plan.except + origin)
-                val replacement =
-                    changed?.let {
-                        Plan(
-                            it.title,
-                            origin,
-                            it.start,
-                            it.end,
-                            it.color,
-                            completed = it.completed.filter { day -> day == origin }.toSet(),
-                        )
-                    }
-                update(remaining + old + listOfNotNull(replacement))
-            } else update(remaining + listOfNotNull(changed))
-            draft = null
-        }
-    }
-    if (templates)
-        Templates(store, date, itemsToday, { templates = false }) { list ->
-            update(
-                plans +
-                    list.filter { new ->
-                        itemsToday.none {
-                            it.plan.title == new.title &&
-                                it.plan.start == new.start &&
-                                it.plan.end == new.end
-                        }
-                    }
-            )
-            templates = false
-        }
-}
-
-@Composable
-fun Templates(
-    store: Store,
-    date: LocalDate,
-    entries: List<Piece>,
-    close: () -> Unit,
-    applyDay: (List<Plan>) -> Unit,
-) {
-    var name by remember { mutableStateOf("") }
-    var keys by remember { mutableStateOf(store.templates()) }
-    val key = "template:" + name.trim()
-    val source = entries.filter { it.origin == date }.map { it.plan }
-    AlertDialog(
-        onDismissRequest = close,
-        title = { Text("하루 템플릿") },
-        text = {
-            LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                item {
-                    Text("선택한 날에 시작하는 일정을 저장해요. 템플릿을 누르면 이 날짜에 한 번만 추가해요.")
-                    OutlinedTextField(
-                        name,
-                        { name = it.take(32) },
-                        label = { Text("새 템플릿 이름") },
-                        singleLine = true,
-                    )
-                    TextButton(
-                        {
-                            store.save(
-                                source.map { Plan(it.title, date, it.start, it.end, it.color) },
-                                key,
-                            )
-                            keys = store.templates()
-                            name = ""
-                        },
-                        enabled = source.isNotEmpty() && name.isNotBlank() && key !in keys,
-                    ) {
-                        Text("시간표 저장")
-                    }
-                }
-                items(keys, key = { it }) { k ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(
-                            {
-                                applyDay(
-                                    store.load(k).map {
-                                        Plan(it.title, date, it.start, it.end, it.color)
-                                    }
-                                )
-                            },
-                            Modifier.weight(1f),
-                        ) {
-                            Text(k.substringAfter(":"))
-                        }
-                        TextButton({
-                            store.remove(k)
-                            keys = store.templates()
-                        }) {
-                            Text("삭제")
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(close) { Text("닫기") } },
-    )
 }
