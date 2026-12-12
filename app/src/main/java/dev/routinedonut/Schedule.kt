@@ -1,0 +1,89 @@
+package dev.routinedonut
+
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.util.Locale
+import java.util.UUID
+import kotlin.math.*
+
+const val DAY = 1440
+
+fun clock(minute: Int) = String.format(Locale.ROOT, "%02d:%02d", minute / 60, minute % 60)
+
+fun parseClock(input: String): Int? {
+    val value = input.trim()
+    if (!value.matches(Regex("([01]?[0-9]|2[0-3]):?[0-5][0-9]"))) return null
+    return value.dropLast(2).removeSuffix(":").toInt() * 60 + value.takeLast(2).toInt()
+}
+
+fun polarMinute(x: Float, y: Float) =
+    ((atan2(x.toDouble(), -y.toDouble()) * DAY / (2 * PI)).roundToInt()).mod(DAY)
+
+data class Plan(
+    val title: String,
+    val first: LocalDate,
+    val start: Int,
+    val end: Int,
+    val color: Int,
+    val days: Set<Int> = emptySet(),
+    val id: String = UUID.randomUUID().toString(),
+    val completed: Set<LocalDate> = emptySet(),
+    val except: Set<LocalDate> = emptySet(),
+) {
+    fun occurs(date: LocalDate) =
+        date >= first &&
+            date !in except &&
+            (if (days.isEmpty()) date == first else date.dayOfWeek.value in days)
+
+    fun at(date: LocalDate) = date.atStartOfDay().plusMinutes(start.toLong())
+
+    fun toggle(date: LocalDate, now: LocalDateTime): Plan {
+        if (!occurs(date) || now < at(date)) return this
+        return copy(completed = if (date in completed) completed - date else completed + date)
+    }
+}
+
+data class Piece(
+    val plan: Plan,
+    val origin: LocalDate,
+    val from: Int,
+    val to: Int,
+    val lane: Int = 0,
+) {
+    val done
+        get() = origin in plan.completed
+
+    val key
+        get() = plan.id + origin
+
+    val finish
+        get() =
+            origin
+                .plusDays(if (plan.end < plan.start) 1 else 0)
+                .atStartOfDay()
+                .plusMinutes(plan.end.toLong())
+
+    fun active(now: LocalDateTime) = now >= plan.at(origin) && now < finish
+}
+
+// Midnight splits only the drawing. Both halves share a completion key.
+fun pieces(plans: List<Plan>, date: LocalDate): List<Piece> {
+    val parts = mutableListOf<Piece>()
+    val prev = date.minusDays(1)
+    for (p in plans) {
+        val overnight = p.end < p.start
+        if (overnight && p.end > 0 && p.occurs(prev)) parts += Piece(p, prev, 0, p.end)
+        if (p.occurs(date)) parts += Piece(p, date, p.start, if (overnight) DAY else p.end)
+    }
+    val ends = mutableListOf<Int>()
+    return parts.sortedWith(compareBy<Piece> { it.from }.thenByDescending { it.to }).map {
+        val lane = ends.indexOfFirst { end -> end <= it.from }
+        if (lane < 0) {
+            ends += it.to
+            it.copy(lane = ends.lastIndex)
+        } else {
+            ends[lane] = it.to
+            it.copy(lane = lane)
+        }
+    }
+}
