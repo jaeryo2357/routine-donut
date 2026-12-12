@@ -2,6 +2,7 @@ package dev.routinedonut
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -29,7 +30,12 @@ import kotlinx.coroutines.delay
 class MainActivity : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        enableEdgeToEdge()
+        // The app always paints a light surface, even when the device uses dark mode.
+        val lightBar = SystemBarStyle.light(
+            scrim = android.graphics.Color.TRANSPARENT,
+            darkScrim = android.graphics.Color.BLACK,
+        )
+        enableEdgeToEdge(statusBarStyle = lightBar, navigationBarStyle = lightBar)
         val store = Store(this)
         refresh(this)
         setContent {
