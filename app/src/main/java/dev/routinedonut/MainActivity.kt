@@ -237,10 +237,7 @@ fun Home(store: Store) {
                                 val note =
                                     listOfNotNull(
                                         if (active) "진행 중" else null,
-                                        if (p.days.isNotEmpty())
-                                            "매주 " +
-                                                "월화수목금토일".filterIndexed { i, _ -> i + 1 in p.days }
-                                        else null,
+                                        if (p.days.isNotEmpty()) p.repeatLabel() else null,
                                         if (part.origin != date) "전날부터"
                                         else if (p.start > p.end && p.end > 0)
                                             "다음 날 " + clock(p.end) + "까지"

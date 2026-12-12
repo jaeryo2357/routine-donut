@@ -2,6 +2,7 @@ package dev.routinedonut
 
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.*
@@ -29,11 +30,38 @@ data class Plan(
     val id: String = UUID.randomUUID().toString(),
     val completed: Set<LocalDate> = emptySet(),
     val except: Set<LocalDate> = emptySet(),
+    val everyOtherWeek: Boolean = false,
+    val anchor: LocalDate = first,
 ) {
-    fun occurs(date: LocalDate) =
-        date >= first &&
-            date !in except &&
-            (if (days.isEmpty()) date == first else date.dayOfWeek.value in days)
+    // Group selected weekdays in the same Monday–Sunday calendar week.
+    private val anchorMonday by lazy {
+        val offset = days.minOfOrNull { (it - anchor.dayOfWeek.value).mod(7) } ?: 0
+        val firstMatch = anchor.plusDays(offset.toLong())
+        firstMatch.minusDays(firstMatch.dayOfWeek.value - 1L)
+    }
+
+    fun occurs(date: LocalDate): Boolean {
+        if (date < first || date in except) return false
+        if (days.isEmpty()) return date == first
+        if (date.dayOfWeek.value !in days) return false
+        return !everyOtherWeek || ChronoUnit.DAYS.between(anchorMonday, date).mod(14L) < 7L
+    }
+
+    fun occurrencesFrom(date: LocalDate): Sequence<LocalDate> {
+        if (days.isEmpty()) return sequenceOf(first).filter { it >= date && occurs(it) }
+        return generateSequence(maxOf(date, first)) { it.plusDays(1) }.filter(::occurs)
+    }
+
+    fun repeatLabel(): String {
+        val weekdays =
+            when (days) {
+                (1..7).toSet() -> if (everyOtherWeek) "월~일" else return "매일"
+                (1..5).toSet() -> "평일"
+                setOf(6, 7) -> "주말"
+                else -> "월화수목금토일".filterIndexed { i, _ -> i + 1 in days }.toList().joinToString("·")
+            }
+        return (if (everyOtherWeek) "격주 " else "매주 ") + weekdays
+    }
 
     fun at(date: LocalDate) = date.atStartOfDay().plusMinutes(start.toLong())
 

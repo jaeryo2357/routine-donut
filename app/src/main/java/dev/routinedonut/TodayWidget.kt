@@ -89,12 +89,14 @@ fun refresh(context: Context, alarmTime: Long = 0) {
             }
     }
     val alarms = context.getSystemService(AlarmManager::class.java)
+    // The next start can be more than two weeks away after a skipped occurrence.
+    val nextStarts =
+        plans.mapNotNull { plan ->
+            val from = if (plan.at(date) > now) date else date.plusDays(1)
+            plan.occurrencesFrom(from).firstOrNull()?.let(plan::at)
+        }
     val next =
-        (0L..7L)
-            .flatMap { offset ->
-                val d = date.plusDays(offset)
-                pieces(plans, d).flatMap { listOf(it.plan.at(it.origin), it.finish) }
-            }
+        (nextStarts + day.map { it.finish })
             .map(::millis)
             .filter { it > System.currentTimeMillis() }
             .minOrNull()

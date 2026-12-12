@@ -26,6 +26,8 @@ class Store(context: Context) {
                     getString("id"),
                     getJSONArray("completed").dates(),
                     getJSONArray("except").dates(),
+                    everyOtherWeek = optBoolean("everyOtherWeek", false),
+                    anchor = LocalDate.parse(optString("anchor", getString("first"))),
                 )
             }
         }
@@ -43,6 +45,8 @@ class Store(context: Context) {
                     put("id", p.id)
                     put("color", p.color)
                     put("days", JSONArray(p.days))
+                    put("everyOtherWeek", p.everyOtherWeek)
+                    put("anchor", p.anchor.toString())
                     put("completed", JSONArray(p.completed.map { it.toString() }))
                     put("except", JSONArray(p.except.map { it.toString() }))
                 }

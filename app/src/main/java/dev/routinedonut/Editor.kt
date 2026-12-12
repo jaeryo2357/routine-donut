@@ -119,6 +119,9 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
     var end by remember { mutableStateOf(clock(p.end)) }
     var color by remember { mutableIntStateOf(p.color) }
     var days by remember { mutableStateOf(p.days) }
+    var cadence by remember {
+        mutableIntStateOf(if (p.days.isEmpty()) 0 else if (p.everyOtherWeek) 2 else 1)
+    }
     var delete by remember { mutableStateOf(false) }
     var discard by remember { mutableStateOf(false) }
     val editing = draft.origin != null
@@ -126,16 +129,30 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
     var single by remember { mutableStateOf(recurring) }
     val a = parseClock(start)
     val b = parseClock(end)
+    val schedule =
+        remember(days, cadence, date, p) {
+            p.copy(
+                days = if (cadence == 0) emptySet() else days,
+                everyOtherWeek = cadence == 2,
+                anchor = if (cadence == 2 && !p.everyOtherWeek) date else p.anchor,
+            )
+        }
     val valid =
         a != null &&
             b != null &&
             a != b &&
             name.isNotBlank() &&
-            (single || !recurring || days.isNotEmpty())
+            (single || cadence == 0 || days.isNotEmpty())
     val tone = colors[color]
     val focus = LocalFocusManager.current
     fun exit() {
-        if (name != p.title || a != p.start || b != p.end || color != p.color || days != p.days)
+        if (
+            name != p.title ||
+                a != p.start ||
+                b != p.end ||
+                color != p.color ||
+                (!single && schedule != p)
+        )
             discard = true
         else close()
     }
@@ -291,73 +308,24 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                 }
             }
             if (!single) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("반복", fontWeight = semi)
-                    Text(
-                        when (days.size) {
-                            0 -> "한 번만"
-                            7 -> "매일"
-                            else -> "매주"
-                        },
-                        fontSize = 14.sp,
-                        color = secondary,
-                    )
-                }
-                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-                    "월화수목금토일"
-                        .forEachIndexed { index, ch ->
-                            val day = index + 1
-                            val on = day in days
-                            Box(
-                                Modifier.weight(1f)
-                                    .height(48.dp)
-                                    .semantics { selected = on }
-                                    .clickable { days = if (on) days - day else days + day },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Box(
-                                    Modifier.size(38.dp)
-                                        .background(
-                                            if (on) tone else Color(0xFFF3F0EC),
-                                            CircleShape,
-                                        ),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        ch.toString(),
-                                        fontWeight = if (on) semi else FontWeight.Normal,
-                                    )
-                                }
-                            }
-                        }
-                }
-                if (recurring)
-                    Text(
-                        if (days.isEmpty()) "반복할 요일을 하나 이상 선택해 주세요." else "지난 일정에도 변경 사항이 적용돼요.",
-                        color = secondary,
-                        fontSize = 14.sp,
-                    )
-                if (days.isNotEmpty()) {
-                    val first =
-                        generateSequence(if (recurring) p.first else date) { it.plusDays(1) }
-                            .first { it.dayOfWeek.value in days }
-                    if (first > date)
-                        Text("첫 일정은 ${first.label()}이에요.", color = secondary, fontSize = 14.sp)
-                }
+                RepeatPicker(
+                    schedule,
+                    date,
+                    recurring,
+                    cadence,
+                    tone,
+                    onCadence = { value ->
+                        focus.clearFocus()
+                        if (value != 0 && days.isEmpty()) days = setOf(date.dayOfWeek.value)
+                        cadence = value
+                    },
+                    onDays = { days = it },
+                )
             }
             Spacer(Modifier.height(16.dp))
         }
         PrimaryAction(if (editing) "변경 저장" else "일정 추가", valid) {
-            save(
-                p.copy(
-                    title = name.trim(),
-                    start = a!!,
-                    end = b!!,
-                    color = color,
-                    days = if (single) emptySet() else days,
-                ),
-                single,
-            )
+            save(schedule.copy(title = name.trim(), start = a!!, end = b!!, color = color), single)
         }
     }
     if (discard || delete)
