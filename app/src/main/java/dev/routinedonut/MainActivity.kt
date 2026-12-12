@@ -234,10 +234,7 @@ fun Home(store: Store) {
                                 .padding(start = 10.dp, top = 8.dp, bottom = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column {
-                                Text(clock(part.from), fontSize = 14.sp)
-                                Text(clock(part.to), fontSize = 13.sp, color = secondary)
-                            }
+                            ScheduleTime(part.from, part.to)
                             Spacer(
                                 Modifier.padding(horizontal = 14.dp)
                                     .size(7.dp, 28.dp)
@@ -264,9 +261,11 @@ fun Home(store: Store) {
                                         color = secondary,
                                     )
                             }
-                            Checkbox(
-                                part.done,
-                                {
+                            CompletionRing(
+                                title = p.title,
+                                tone = colors[p.color],
+                                checked = part.done,
+                                onToggle = {
                                     update(
                                         plans.map {
                                             if (it.id == p.id)

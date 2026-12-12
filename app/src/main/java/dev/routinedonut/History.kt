@@ -153,7 +153,7 @@ private fun DayCell(day: DayRecord, today: LocalDate, modifier: Modifier, select
     ) {
         Canvas(Modifier.size(42.dp)) {
             val width = 3.dp.toPx()
-            if (current) drawCircle(colors[0].copy(alpha = .32f), radius = size.minDimension * .38f)
+            if (current) drawCircle(Color(0xFFF9DFDE), radius = size.minDimension * .38f)
             if (day.due > 0) {
                 drawCircle(
                     Color(0xFFE5DFD9),
