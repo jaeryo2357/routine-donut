@@ -12,8 +12,8 @@ private fun JSONArray.dates() = items().map(LocalDate::parse).toSet()
 class Store(context: Context) {
     private val prefs = context.getSharedPreferences("routine", Context.MODE_PRIVATE)
 
-    fun load(key: String = "plans"): List<Plan> {
-        val array = JSONArray(prefs.getString(key, "[]")!!)
+    fun load(): List<Plan> {
+        val array = JSONArray(prefs.getString("plans", "[]")!!)
         return (0 until array.length()).map { i ->
             with(array.getJSONObject(i)) {
                 Plan(
@@ -31,7 +31,7 @@ class Store(context: Context) {
         }
     }
 
-    fun save(plans: List<Plan>, key: String = "plans") {
+    fun save(plans: List<Plan>) {
         val array = JSONArray()
         plans.forEach { p ->
             array.put(
@@ -48,10 +48,6 @@ class Store(context: Context) {
                 }
             )
         }
-        prefs.edit().putString(key, array.toString()).apply()
+        prefs.edit().putString("plans", array.toString()).apply()
     }
-
-    fun templates() = prefs.all.keys.filter { it.startsWith("template:") }.sorted()
-
-    fun remove(key: String) = prefs.edit().remove(key).apply()
 }

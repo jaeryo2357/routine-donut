@@ -1,0 +1,192 @@
+package dev.routinedonut
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.*
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.*
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.YearMonth
+
+@Composable
+fun PlannerTabs(history: Boolean, onTab: (Boolean) -> Unit) {
+    HorizontalDivider(color = ink.copy(alpha = .08f))
+    Row(Modifier.fillMaxWidth().selectableGroup()) {
+        listOf(false, true).forEach { record ->
+            val current = history == record
+            val tint = if (current) accent else secondary
+            Column(
+                Modifier.weight(1f)
+                    .selectable(current, role = Role.Tab) { onTab(record) }
+                    .padding(vertical = 9.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (record) Icon(Icons.Default.DateRange, null, Modifier.size(23.dp), tint = tint)
+                else
+                    Canvas(Modifier.size(23.dp)) {
+                        drawArc(
+                            tint,
+                            -86f,
+                            250f,
+                            false,
+                            style = Stroke(4.dp.toPx()),
+                            size = size * .76f,
+                            topLeft = center * .24f,
+                        )
+                        drawArc(
+                            tint,
+                            174f,
+                            90f,
+                            false,
+                            style = Stroke(4.dp.toPx()),
+                            size = size * .76f,
+                            topLeft = center * .24f,
+                        )
+                    }
+                Text(
+                    if (record) "기록" else "오늘",
+                    fontWeight = if (current) semi else null,
+                    color = tint,
+                    fontSize = 13.sp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun HistoryMonth(
+    month: YearMonth,
+    now: LocalDateTime,
+    plans: List<Plan>,
+    modifier: Modifier,
+    onMonth: (YearMonth) -> Unit,
+    onSelect: (LocalDate) -> Unit,
+) {
+    val today = now.toLocalDate()
+    val record =
+        remember(month, now.withSecond(0).withNano(0), plans) { MonthRecord(month, now, plans) }
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            IconButton({ onMonth(month.minusMonths(1)) }) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "이전 달")
+            }
+            Text("${month.year}년 ${month.monthValue}월", fontWeight = semi, fontSize = 17.sp)
+            IconButton({ onMonth(month.plusMonths(1)) }, enabled = month < YearMonth.from(today)) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "다음 달")
+            }
+        }
+        Column(Modifier.padding(start = 8.dp, top = 22.dp, bottom = 26.dp)) {
+            Text("일정 달성률", color = secondary, fontSize = 14.sp)
+            Text(
+                record.percent?.let { "$it%" } ?: "—",
+                fontSize = 36.sp,
+                lineHeight = 44.sp,
+                fontWeight = semi,
+                color = ink,
+            )
+            Text(
+                if (record.due == 0) "아직 집계할 일정이 없어요" else "일정 ${record.due}개 중 ${record.done}개 완료",
+                fontSize = 15.sp,
+                color = secondary,
+            )
+        }
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+            "일월화수목금토"
+                .forEach { day ->
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        Text(day.toString(), fontSize = 13.sp, color = secondary)
+                    }
+                }
+        }
+        repeat((record.offset + record.days.size + 6) / 7) { week ->
+            Row(Modifier.fillMaxWidth()) {
+                repeat(7) { weekday ->
+                    val day = record.days.getOrNull(week * 7 + weekday - record.offset)
+                    if (day == null) Spacer(Modifier.weight(1f))
+                    else DayCell(day, today, Modifier.weight(1f)) { onSelect(day.date) }
+                }
+            }
+        }
+        Text(
+            "날짜 둘레는 그날 시작한 일정의 완료 비율이에요.\n아직 시작하지 않은 일정은 제외해요.",
+            Modifier.padding(horizontal = 8.dp, vertical = 22.dp),
+            fontSize = 13.sp,
+            lineHeight = 20.sp,
+            color = secondary,
+        )
+    }
+}
+
+@Composable
+private fun DayCell(day: DayRecord, today: LocalDate, modifier: Modifier, select: () -> Unit) {
+    val current = day.date == today
+    val future = day.date > today
+    val fraction = day.fraction
+    val ringColor = if (day.done == day.due) Color(0xFF408574) else accent
+    Box(
+        modifier.heightIn(min = 56.dp).clickable(role = Role.Button, onClick = select).semantics(
+            mergeDescendants = true
+        ) {
+            contentDescription = (if (current) "오늘 " else "") + day.date.label()
+            stateDescription =
+                when {
+                    future -> "예정"
+                    day.due == 0 -> "시작한 일정 없음"
+                    else -> "${day.due}개 중 ${day.done}개 완료"
+                }
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(42.dp)) {
+            val width = 3.dp.toPx()
+            if (current) drawCircle(colors[0].copy(alpha = .32f), radius = size.minDimension * .38f)
+            if (day.due > 0) {
+                drawCircle(
+                    Color(0xFFE5DFD9),
+                    radius = (size.minDimension - width) / 2,
+                    style = Stroke(width),
+                )
+                if (day.done > 0)
+                    drawArc(
+                        ringColor,
+                        -90f,
+                        360 * fraction,
+                        false,
+                        topLeft = androidx.compose.ui.geometry.Offset(width / 2, width / 2),
+                        size =
+                            androidx.compose.ui.geometry.Size(
+                                size.width - width,
+                                size.height - width,
+                            ),
+                        style = Stroke(width, cap = StrokeCap.Round),
+                    )
+            }
+        }
+        Text(
+            day.date.dayOfMonth.toString(),
+            Modifier.clearAndSetSemantics {},
+            fontWeight = if (current) semi else null,
+            color =
+                when {
+                    current -> accent
+                    future -> secondary
+                    else -> ink
+                },
+            fontSize = 15.sp,
+        )
+    }
+}

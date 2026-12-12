@@ -68,24 +68,6 @@ class ScheduleTest {
     }
 
     @Test
-    fun copiedPlansAreIndependent() {
-        val repeated = p.copy(days = setOf(7), completed = setOf(d), except = setOf(d.plusWeeks(1)))
-        val copy = copyCandidates(emptyList(), listOf(repeated), d.plusDays(1)).single()
-        assertNotEquals(p.id, copy.id)
-        assertTrue(copy.days.isEmpty() && copy.completed.isEmpty() && copy.except.isEmpty())
-        assertTrue(copy.occurs(d.plusDays(1)))
-    }
-
-    @Test
-    fun excludesDuplicateButKeepsOverlaps() {
-        val other = p.copy(title = "독서")
-        assertEquals(
-            listOf("독서"),
-            copyCandidates(listOf(p), listOf(p, other, other), d).map { it.title },
-        )
-    }
-
-    @Test
     fun durationAcrossMidnight() {
         assertEquals("1시간 30분", durationText(1380, 30))
         assertEquals("1시간", durationText(1380, 0))

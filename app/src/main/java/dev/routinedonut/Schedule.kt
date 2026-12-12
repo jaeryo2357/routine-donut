@@ -96,13 +96,3 @@ fun durationText(start: Int, end: Int): String {
         )
         .joinToString(" ")
 }
-
-fun copyCandidates(plans: List<Plan>, source: List<Plan>, date: LocalDate): List<Plan> {
-    fun Plan.signature() = Triple(title, start, end)
-    val existing = plans.filter { it.occurs(date) }.map { it.signature() }.toSet()
-    return source
-        .distinctBy { it.signature() }
-        .filterNot { it.signature() in existing }
-        .sortedBy { it.start }
-        .map { Plan(it.title, date, it.start, it.end, it.color) }
-}
