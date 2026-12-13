@@ -13,10 +13,12 @@ import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import dev.routinedonut.R
 import dev.routinedonut.designsystem.theme.*
 import dev.routinedonut.domain.model.*
 import java.time.Duration
@@ -31,6 +33,7 @@ fun Donut(date: LocalDate, now: LocalDateTime, entries: List<Piece>, create: (In
     val active = entries.filter { today && it.active(now) }
     val lanes = (entries.maxOfOrNull { it.lane } ?: 0) + 1
     var selection by remember(date) { mutableStateOf<Pair<Int, Int>?>(null) }
+    val description = stringResource(R.string.donut_description)
     val onCreate by rememberUpdatedState(create)
     Box(
         Modifier.widthIn(max = 372.dp).fillMaxWidth().aspectRatio(1f),
@@ -38,7 +41,7 @@ fun Donut(date: LocalDate, now: LocalDateTime, entries: List<Piece>, create: (In
     ) {
         Canvas(
             Modifier.fillMaxSize()
-                .semantics { contentDescription = "24시간 시간표. 길게 누르고 시계 방향으로 드래그해 일정 추가" }
+                .semantics { contentDescription = description }
                 .pointerInput(date) {
                     val c = Offset(size.width / 2f, size.height / 2f)
                     fun time(p: Offset) = polarMinute(p.x - c.x, p.y - c.y)
@@ -164,7 +167,8 @@ fun Donut(date: LocalDate, now: LocalDateTime, entries: List<Piece>, create: (In
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            if (item.done) "완료" else "${left}분 남음",
+                            if (item.done) stringResource(R.string.complete)
+                            else stringResource(R.string.minutes_remaining, left),
                             color = accent,
                             fontSize = 14.sp,
                         )
@@ -175,14 +179,17 @@ fun Donut(date: LocalDate, now: LocalDateTime, entries: List<Piece>, create: (In
             }
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(if (today) clock(minute) else "${entries.size}개 일정", fontSize = 21.sp)
+                Text(
+                    if (today) clock(minute) else stringResource(R.string.plan_count, entries.size),
+                    fontSize = 21.sp,
+                )
                 val next = entries.firstOrNull { it.from > minute }
                 Text(
                     when {
-                        entries.isEmpty() -> "빈 시간표"
-                        !today -> "${entries.count { it.done }}개 완료"
-                        next == null -> "자유 시간"
-                        else -> "다음 " + clock(next.from)
+                        entries.isEmpty() -> stringResource(R.string.empty_schedule)
+                        !today -> stringResource(R.string.done_count, entries.count { it.done })
+                        next == null -> stringResource(R.string.free_time)
+                        else -> stringResource(R.string.next_at, clock(next.from))
                     },
                     color = secondary,
                     fontSize = 14.sp,

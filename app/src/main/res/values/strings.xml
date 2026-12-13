@@ -1,0 +1,136 @@
+<resources>
+
+    <string name="app_name">루틴도넛</string>
+    <string name="widget_day_name">루틴도넛 · 하루 시간표</string>
+    <string name="widget_ring_name">루틴도넛 · 미니 도넛</string>
+    <string name="today">오늘</string>
+    <string name="history">기록</string>
+    <string name="close">닫기</string>
+    <string name="cancel">취소</string>
+    <string name="delete">삭제</string>
+    <string name="discard">버리기</string>
+    <string name="complete">완료</string>
+    <string name="add_plan">일정 추가</string>
+    <string name="edit_plan">일정 수정</string>
+    <string name="delete_plan">일정 삭제</string>
+    <string name="new_plan">새 일정</string>
+    <string name="save_changes">변경 저장</string>
+    <string name="today_plans">오늘 일정</string>
+    <string name="plans">일정</string>
+    <string name="free_time">자유 시간</string>
+    <string name="done_count">%1$d개 완료</string>
+    <string name="next_at">다음 %1$s</string>
+
+    <string name="home_save_error">저장하지 못했어요. 다시 시도해 주세요.</string>
+    <string name="home_retry">일정을 불러오지 못했어요. 다시 시도</string>
+    <string name="previous_day">전날</string>
+    <string name="next_day">다음 날</string>
+    <string name="back_to_calendar">달력으로 돌아가기</string>
+    <string name="home_progress">%1$d / %2$d 완료</string>
+    <string name="home_empty">도넛을 길게 눌러 시계 방향으로 그리거나\n＋를 눌러 시간을 직접 입력해 보세요.</string>
+    <string name="in_progress">진행 중</string>
+    <string name="from_yesterday">전날부터</string>
+    <string name="until_tomorrow">다음 날 %1$s까지</string>
+    <string name="early_title">일정이 시작해야 완료할 수 있어요!</string>
+    <string name="early_start">%1$s %2$s 시작</string>
+    <string name="early_edit">일정을 수정할까요?</string>
+    <string name="donut_description">24시간 시간표. 길게 누르고 시계 방향으로 드래그해 일정 추가</string>
+    <string name="minutes_remaining">%1$d분 남음</string>
+    <string name="plan_count">%1$d개 일정</string>
+    <string name="empty_schedule">빈 시간표</string>
+    <string name="schedule_range">%1$s부터 %2$s까지</string>
+    <string name="completion_label">일정 완료</string>
+    <string name="early_action">시작 전 완료 안내 보기</string>
+    <string name="completion_description">%1$s 완료</string>
+    <string name="early_description">%1$s 완료, 시작 전</string>
+
+    <string name="date_short">M월 d일 (E)</string>
+    <string name="date_full">yyyy년 M월 d일 (E)</string>
+    <string name="date_day">M월 d일 EEEE</string>
+    <string name="date_preview">M/d(E)</string>
+    <string name="weekdays_monday">월화수목금토일</string>
+    <string name="weekdays_sunday">일월화수목금토</string>
+    <string name="weekday_description">%1$s요일</string>
+    <string name="duration_hours">%1$d시간</string>
+    <string name="duration_minutes">%1$d분</string>
+    <string name="duration_both">%1$d시간 %2$d분</string>
+    <string name="repeat_title">반복</string>
+    <string name="repeat_once">한 번</string>
+    <string name="repeat_weekly">매주</string>
+    <string name="repeat_biweekly">격주</string>
+    <string name="repeat_daily">매일</string>
+    <string name="repeat_all_days">월~일</string>
+    <string name="repeat_weekdays">평일</string>
+    <string name="repeat_weekend">주말</string>
+    <string name="weekly_days">매주 %1$s</string>
+    <string name="biweekly_days">격주 %1$s</string>
+    <string name="repeat_choose_days">반복할 요일을 선택해 주세요.</string>
+    <string name="repeat_preview">"예정일   %1$s"</string>
+    <string name="repeat_warning">전체 반복을 수정하면 지난 일정에도 적용돼요.</string>
+
+    <string name="start_label">시작</string>
+    <string name="end_label">종료</string>
+    <string name="time_description">%1$s 시간</string>
+    <string name="plan_name">일정 이름</string>
+    <string name="time_invalid">시간은 0930처럼 입력해 주세요</string>
+    <string name="time_equal">시작과 종료 시간을 다르게 입력해 주세요</string>
+    <string name="time_overnight">다음 날 종료 · %1$s</string>
+    <string name="plan_color">일정 색상</string>
+    <string name="edit_scope">변경 범위</string>
+    <string name="scope_single">이날만</string>
+    <string name="scope_all">전체 반복</string>
+    <string name="discard_title">변경 사항을 버릴까요?</string>
+    <string name="delete_single">이날 일정만 삭제할까요?</string>
+    <string name="delete_series">전체 반복 일정을 삭제할까요?</string>
+    <string name="delete_title">일정을 삭제할까요?</string>
+    <string name="discard_message">입력한 내용은 저장되지 않아요.</string>
+    <string name="delete_warning">이전 완료 기록도 함께 삭제돼요.</string>
+    <string-array name="plan_color_names">
+        <item>보라</item>
+        <item>분홍</item>
+        <item>민트</item>
+        <item>살구</item>
+        <item>하늘</item>
+        <item>노랑</item>
+    </string-array>
+
+    <string name="previous_month">이전 달</string>
+    <string name="next_month">다음 달</string>
+    <string name="month_title">%1$d년 %2$d월</string>
+    <string name="upcoming_plans">예정 일정</string>
+    <string name="completion_rate">일정 달성률</string>
+    <string name="upcoming_count">%1$d개</string>
+    <string name="completion_percent">%1$d%%</string>
+    <string name="history_select">날짜를 눌러 일정을 확인하거나 추가하세요</string>
+    <string name="history_empty">아직 집계할 일정이 없어요</string>
+    <string name="history_progress">일정 %1$d개 중 %2$d개 완료</string>
+    <string name="history_guide">날짜 둘레는 그날 시작한 일정의 완료 비율이에요.\n아직 시작하지 않은 일정은 제외해요.</string>
+    <string name="today_date">오늘 %1$s</string>
+    <string name="day_upcoming">예정 일정 %1$d개</string>
+    <string name="day_empty">일정 없음</string>
+    <string name="day_not_started">시작한 일정 없음</string>
+    <string name="day_progress">%1$d개 중 %2$d개 완료</string>
+
+    <string name="widget_finished">모두 완료</string>
+    <string name="widget_day">오늘 하루</string>
+    <string name="widget_unfinished">미완료 %1$d개</string>
+    <string name="widget_until">%1$s까지</string>
+    <string name="widget_remaining">%1$s 남음</string>
+    <string name="widget_progress">%1$d/%2$d 완료</string>
+    <string name="widget_before">%1$s 시작 전</string>
+    <string name="widget_undo">%1$s 완료 취소</string>
+
+    <string name="notification_channel">일정 시작</string>
+    <string name="notification_complete">완료하기</string>
+    <string name="notification_snooze">5분 뒤 다시 알림</string>
+    <string name="snooze_unavailable">종료까지 5분 넘게 남아야 다시 알릴 수 있어요.</string>
+    <string name="notification_time">%1$s – %2$s · %3$s</string>
+    <string name="notification_overnight">%1$s – 다음 날 %2$s · %3$s</string>
+    <string name="prompt_snoozed">다시 알려드려요. 지금 시작해 볼까요?</string>
+    <string name="prompt_first">오늘의 첫 일정이에요. 가볍게 시작해 볼까요?</string>
+    <string name="prompt_last">오늘의 마지막 일정이에요. 조금만 더 힘내요!</string>
+    <string name="prompt_previous">앞 일정도 마쳤네요. 이어서 시작해 볼까요?</string>
+    <string name="prompt_start">이제 시작할 시간이에요!</string>
+    <string name="prompt_ready">슬슬 시작해 볼까요?</string>
+    <string name="prompt_go">준비되셨나요? 시작해 봐요!</string>
+</resources>

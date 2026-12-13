@@ -8,6 +8,7 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import dev.routinedonut.R
 import dev.routinedonut.domain.model.*
+import dev.routinedonut.presentation.ScheduleText
 import java.time.*
 
 private const val CHANNEL = "starts"
@@ -23,12 +24,18 @@ internal fun notifyStarts(
 ) {
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.createNotificationChannel(
-        NotificationChannel(CHANNEL, "일정 시작", NotificationManager.IMPORTANCE_DEFAULT)
+        NotificationChannel(
+            CHANNEL,
+            context.getString(R.string.notification_channel),
+            NotificationManager.IMPORTANCE_DEFAULT,
+        )
     )
-    if (Build.VERSION.SDK_INT >= 33 &&
-        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-    ) return
+    if (
+        Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+    )
+        return
 
     // Dismiss completed, deleted and rescheduled occurrences, including checks from the widget.
     val live = active.map { it.reminderId }.toSet()
@@ -39,33 +46,41 @@ internal fun notifyStarts(
     }
     if (alarmTime == 0L && replay == null) return
 
+    val labels = ScheduleText(context::getString)
     val zone = ZoneId.systemDefault()
     val now = LocalDateTime.now(zone)
     fun millis(time: LocalDateTime) = time.atZone(zone).toInstant().toEpochMilli()
     for (piece in active) {
         val snoozed = piece.reminderId == replay
         if (!piece.active(now)) continue
-        if (!snoozed && (alarmTime <= 0L || millis(piece.plan.at(piece.origin)) < alarmTime)) continue
+        if (!snoozed && (alarmTime <= 0L || millis(piece.plan.at(piece.origin)) < alarmTime))
+            continue
 
         fun action(text: String, type: String) =
             Notification.Action.Builder(
-                null as Icon?, text, reminderIntent(context, piece.reminderId, type)
-            ).build()
+                    null as Icon?,
+                    text,
+                    reminderIntent(context, piece.reminderId, type),
+                )
+                .build()
 
-        val prompt = piece.prompt(plans, snoozed)
-        val notification = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.notify)
-            .setContentTitle(piece.plan.title)
-            .setSubText(piece.timeSummary())
-            .setShowWhen(false)
-            .setContentText(prompt)
-            .setStyle(Notification.BigTextStyle().bigText(prompt))
-            .setTimeoutAfter((millis(piece.finish) - System.currentTimeMillis()).coerceAtLeast(1))
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .addAction(action("완료하기", COMPLETE))
+        val prompt = context.getString(piece.prompt(plans, snoozed))
+        val notification =
+            Notification.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.notify)
+                .setContentTitle(piece.plan.title)
+                .setSubText(piece.timeSummary(labels))
+                .setShowWhen(false)
+                .setContentText(prompt)
+                .setStyle(Notification.BigTextStyle().bigText(prompt))
+                .setTimeoutAfter(
+                    (millis(piece.finish) - System.currentTimeMillis()).coerceAtLeast(1)
+                )
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .addAction(action(context.getString(R.string.notification_complete), COMPLETE))
         if (piece.canSnooze(now)) {
-            notification.addAction(action("5분 뒤 다시 알림", SNOOZE))
+            notification.addAction(action(context.getString(R.string.notification_snooze), SNOOZE))
         }
         manager.notify(piece.reminderId, REMINDER, notification.build())
     }

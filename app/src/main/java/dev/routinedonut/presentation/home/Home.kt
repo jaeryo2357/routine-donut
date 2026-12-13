@@ -15,22 +15,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
+import dev.routinedonut.R
 import dev.routinedonut.designsystem.component.*
 import dev.routinedonut.designsystem.theme.*
 import dev.routinedonut.domain.model.*
 import dev.routinedonut.presentation.editor.*
 import dev.routinedonut.presentation.history.*
-import dev.routinedonut.presentation.label
 import dev.routinedonut.presentation.navigation.*
+import dev.routinedonut.presentation.scheduleText
 import dev.routinedonut.widget.refresh
 import java.time.*
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlinx.coroutines.launch
 
 @Composable
@@ -51,7 +51,7 @@ fun PlannerRoute(planner: PlannerViewModel) {
                 PlannerEffect.SaveFailed ->
                     android.widget.Toast.makeText(
                             context,
-                            "저장하지 못했어요. 다시 시도해 주세요.",
+                            R.string.home_save_error,
                             android.widget.Toast.LENGTH_SHORT,
                         )
                         .show()
@@ -63,7 +63,7 @@ fun PlannerRoute(planner: PlannerViewModel) {
             if (state.loading) CircularProgressIndicator()
             else
                 TextButton({ planner.onAction(PlannerAction.Retry) }) {
-                    Text("일정을 불러오지 못했어요. 다시 시도")
+                    Text(stringResource(R.string.home_retry))
                 }
         }
         return
@@ -83,6 +83,7 @@ fun PlannerRoute(planner: PlannerViewModel) {
 
 @Composable
 private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) -> Unit) {
+    val labels = scheduleText()
     val plans = state.plans
     val now = state.now
     val today = now.toLocalDate()
@@ -135,7 +136,10 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 IconButton({ navigate(date.minusDays(1)) }) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "전날")
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        stringResource(R.string.previous_day),
+                    )
                 }
                 TextButton({
                     dispatch(if (history) PlannerAction.Back else PlannerAction.Tab(false))
@@ -143,14 +147,17 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
                     if (history)
                         Icon(
                             Icons.Default.DateRange,
-                            "달력으로 돌아가기",
+                            stringResource(R.string.back_to_calendar),
                             Modifier.padding(end = 6.dp).size(18.dp),
                         )
-                    Text(dayTitle(date, today, history), fontSize = 16.sp, color = ink)
+                    Text(labels.dayTitle(date, today, history), fontSize = 16.sp, color = ink)
                 }
                 val nextDay = date.plusDays(1)
                 IconButton({ navigate(nextDay) }) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "다음 날")
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        stringResource(R.string.next_day),
+                    )
                 }
             }
             key(date) {
@@ -166,13 +173,18 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                if (date == now.toLocalDate()) "오늘 일정" else "일정",
+                                if (date == now.toLocalDate()) stringResource(R.string.today_plans)
+                                else stringResource(R.string.plans),
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp,
                             )
                             Spacer(Modifier.width(10.dp))
                             Text(
-                                "${itemsToday.count{it.done}} / ${itemsToday.size} 완료",
+                                stringResource(
+                                    R.string.home_progress,
+                                    itemsToday.count { it.done },
+                                    itemsToday.size,
+                                ),
                                 fontSize = 13.sp,
                                 color = secondary,
                             )
@@ -181,14 +193,14 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
                                 val a = now.hour * 60 + now.minute
                                 add(a, (a + 60) % DAY)
                             }) {
-                                Icon(Icons.Default.Add, "일정 추가")
+                                Icon(Icons.Default.Add, stringResource(R.string.add_plan))
                             }
                         }
                     }
                     if (itemsToday.isEmpty())
                         item {
                             Text(
-                                "도넛을 길게 눌러 시계 방향으로 그리거나\n＋를 눌러 시간을 직접 입력해 보세요.",
+                                stringResource(R.string.home_empty),
                                 color = secondary,
                                 fontSize = 15.sp,
                             )
@@ -217,11 +229,12 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
                                 Text(p.title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                                 val note =
                                     listOfNotNull(
-                                        if (active) "진행 중" else null,
-                                        if (p.days.isNotEmpty()) p.repeatLabel() else null,
-                                        if (part.origin != date) "전날부터"
+                                        if (active) stringResource(R.string.in_progress) else null,
+                                        if (p.days.isNotEmpty()) labels.repeatLabel(p) else null,
+                                        if (part.origin != date)
+                                            stringResource(R.string.from_yesterday)
                                         else if (p.start > p.end && p.end > 0)
-                                            "다음 날 " + clock(p.end) + "까지"
+                                            stringResource(R.string.until_tomorrow, clock(p.end))
                                         else null,
                                     )
                                 if (note.isNotEmpty())
@@ -254,12 +267,6 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
     }
 }
 
-internal fun dayTitle(date: LocalDate, today: LocalDate, history: Boolean): String {
-    if (!history && date == today) return "오늘"
-    val pattern = if (history) "yyyy년 M월 d일 (E)" else "M월 d일 EEEE"
-    return date.format(DateTimeFormatter.ofPattern(pattern, Locale.KOREAN))
-}
-
 internal fun Piece.earlyEditDraft(now: LocalDateTime): Draft? =
     if (now < plan.at(origin)) Draft(plan, origin) else null
 
@@ -270,7 +277,7 @@ private fun EarlyCompletionDialog(draft: Draft, dismiss: () -> Unit, edit: () ->
         containerColor = paper,
         title = {
             Text(
-                "일정이 시작해야 완료할 수 있어요!",
+                stringResource(R.string.early_title),
                 fontFamily = appFont,
                 fontWeight = semi,
                 fontSize = 18.sp,
@@ -282,12 +289,16 @@ private fun EarlyCompletionDialog(draft: Draft, dismiss: () -> Unit, edit: () ->
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(draft.plan.title, fontFamily = appFont, fontWeight = semi, color = ink)
                 Text(
-                    "${requireNotNull(draft.origin).label()} ${clock(draft.plan.start)} 시작",
+                    stringResource(
+                        R.string.early_start,
+                        scheduleText().dateLabel(requireNotNull(draft.origin)),
+                        clock(draft.plan.start),
+                    ),
                     fontFamily = appFont,
                     color = secondary,
                 )
                 Text(
-                    "일정을 수정할까요?",
+                    stringResource(R.string.early_edit),
                     modifier = Modifier.padding(top = 8.dp),
                     fontFamily = appFont,
                     color = ink,
@@ -295,11 +306,18 @@ private fun EarlyCompletionDialog(draft: Draft, dismiss: () -> Unit, edit: () ->
             }
         },
         dismissButton = {
-            TextButton(onClick = dismiss) { Text("닫기", fontFamily = appFont, color = secondary) }
+            TextButton(onClick = dismiss) {
+                Text(stringResource(R.string.close), fontFamily = appFont, color = secondary)
+            }
         },
         confirmButton = {
             TextButton(onClick = edit) {
-                Text("일정 수정", fontFamily = appFont, fontWeight = semi, color = accent)
+                Text(
+                    stringResource(R.string.edit_plan),
+                    fontFamily = appFont,
+                    fontWeight = semi,
+                    color = accent,
+                )
             }
         },
     )

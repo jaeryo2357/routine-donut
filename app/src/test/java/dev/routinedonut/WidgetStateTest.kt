@@ -17,15 +17,15 @@ class WidgetStateTest {
     @Test
     fun empty() {
         assertTrue(state().rows(3).isEmpty())
-        assertEquals("일정 추가", state().title)
+        assertEquals("일정 추가", state().title(testText))
     }
 
     @Test
     fun focusNowThenNext() {
         val s = state(plan, later)
-        assertEquals("기타", s.title)
-        assertEquals("그림", state(plan.toggle(d, now), later).title)
-        assertEquals("모두 완료", state(plan.toggle(d, now)).title)
+        assertEquals("기타", s.title(testText))
+        assertEquals("그림", state(plan.toggle(d, now), later).title(testText))
+        assertEquals("모두 완료", state(plan.toggle(d, now)).title(testText))
     }
 
     @Test

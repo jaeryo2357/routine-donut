@@ -18,10 +18,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.routinedonut.R
 import dev.routinedonut.designsystem.theme.*
 import dev.routinedonut.domain.model.*
 
@@ -36,9 +38,8 @@ private val timeStyle =
 
 @Composable
 fun ScheduleTime(from: Int, to: Int) {
-    Column(
-        Modifier.clearAndSetSemantics { contentDescription = "${clock(from)}부터 ${clock(to)}까지" }
-    ) {
+    val range = stringResource(R.string.schedule_range, clock(from), clock(to))
+    Column(Modifier.clearAndSetSemantics { contentDescription = range }) {
         Text(clock(from), style = timeStyle)
         Text(clock(to), style = timeStyle)
     }
@@ -56,7 +57,12 @@ fun CompletionRing(
         animateFloatAsState(
             targetValue = if (checked) 1f else 0f,
             animationSpec = tween(160),
-            label = "일정 완료",
+            label = stringResource(R.string.completion_label),
+        )
+    val description =
+        stringResource(
+            if (started) R.string.completion_description else R.string.early_description,
+            title,
         )
     val action =
         if (started) {
@@ -64,14 +70,14 @@ fun CompletionRing(
         } else {
             Modifier.clickable(
                 role = Role.Button,
-                onClickLabel = "시작 전 완료 안내 보기",
+                onClickLabel = stringResource(R.string.early_action),
                 onClick = onClick,
             )
         }
     Box(
         Modifier.size(48.dp)
             .clip(CircleShape)
-            .semantics { contentDescription = if (started) "$title 완료" else "$title 완료, 시작 전" }
+            .semantics { contentDescription = description }
             .then(action),
         contentAlignment = Alignment.Center,
     ) {

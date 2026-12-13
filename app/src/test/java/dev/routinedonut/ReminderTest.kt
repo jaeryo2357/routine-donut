@@ -12,22 +12,25 @@ class ReminderTest {
     private val now = day.atTime(19, 0)
     private val item = pieces(listOf(plan), day).single()
 
-    @Test fun displaysRangeAndDuration() {
-        assertEquals("19:00 – 20:30 · 1시간 30분", item.timeSummary())
+    @Test
+    fun displaysRangeAndDuration() {
+        assertEquals("19:00 – 20:30 · 1시간 30분", item.timeSummary(testText))
     }
 
-    @Test fun promptsReflectTheSchedule() {
+    @Test
+    fun promptsReflectTheSchedule() {
         val first = plan.copy(id = "a", start = 600, end = 660, completed = setOf(day))
         val last = plan.copy(id = "c", start = 1300, end = 1350)
         val plans = listOf(first, plan, last)
         val items = pieces(plans, day)
-        assertTrue(items.first().prompt(plans, false).contains("첫 일정"))
-        assertTrue(items[1].prompt(plans, false).contains("앞 일정"))
-        assertTrue(items.last().prompt(plans, false).contains("마지막 일정"))
-        assertTrue(items.last().prompt(plans, true).contains("다시"))
+        assertTrue(testText(items.first().prompt(plans, false)).contains("첫 일정"))
+        assertTrue(testText(items[1].prompt(plans, false)).contains("앞 일정"))
+        assertTrue(testText(items.last().prompt(plans, false)).contains("마지막 일정"))
+        assertTrue(testText(items.last().prompt(plans, true)).contains("다시"))
     }
 
-    @Test fun repeatedCheckOnlyCompletesTheSelectedPlan() {
+    @Test
+    fun repeatedCheckOnlyCompletesTheSelectedPlan() {
         val other = plan.copy(id = "other")
         val result = completeReminder(listOf(plan, other), item.reminderId, now)
         assertEquals(setOf(day), result.first().completed)
@@ -36,24 +39,30 @@ class ReminderTest {
         assertNull(result.activeReminder(item.reminderId, now))
     }
 
-    @Test fun snoozeMustArriveBeforeFinish() {
+    @Test
+    fun snoozeMustArriveBeforeFinish() {
         assertTrue(item.canSnooze(item.finish.minusMinutes(6)))
         assertFalse(item.canSnooze(item.finish.minusMinutes(5)))
         assertFalse(item.canSnooze(now.minusMinutes(1)))
     }
 
-    @Test fun expiredDeletedAndMovedRemindersAreIgnored() {
+    @Test
+    fun expiredDeletedAndMovedRemindersAreIgnored() {
         assertNull(emptyList<Plan>().activeReminder(item.reminderId, now))
         assertNull(listOf(plan).activeReminder(item.reminderId, item.finish))
         assertNull(listOf(plan.copy(end = 1210)).activeReminder(item.reminderId, now))
     }
 
-    @Test fun snoozeAcrossMidnightKeepsTheOriginalCompletionDate() {
+    @Test
+    fun snoozeAcrossMidnightKeepsTheOriginalCompletionDate() {
         val night = listOf(plan.copy(start = 1438, end = 30))
         val before = pieces(night, day).single()
         val after = day.plusDays(1).atTime(0, 3)
-        assertEquals("23:58 – 다음 날 00:30 · 32분", before.timeSummary())
+        assertEquals("23:58 – 다음 날 00:30 · 32분", before.timeSummary(testText))
         assertNotNull(night.activeReminder(before.reminderId, after))
-        assertEquals(setOf(day), completeReminder(night, before.reminderId, after).single().completed)
+        assertEquals(
+            setOf(day),
+            completeReminder(night, before.reminderId, after).single().completed,
+        )
     }
 }

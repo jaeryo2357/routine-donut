@@ -70,8 +70,8 @@ class ScheduleTest {
 
     @Test
     fun durationAcrossMidnight() {
-        assertEquals("1시간 30분", durationText(1380, 30))
-        assertEquals("1시간", durationText(1380, 0))
-        assertEquals("1분", durationText(0, 1))
+        assertEquals("1시간 30분", testText.durationText(1380, 30))
+        assertEquals("1시간", testText.durationText(1380, 0))
+        assertEquals("1분", testText.durationText(0, 1))
     }
 }
