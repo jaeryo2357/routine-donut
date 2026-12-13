@@ -9,6 +9,7 @@ import androidx.activity.viewModels
 import dev.routinedonut.designsystem.theme.RoutineTheme
 import dev.routinedonut.presentation.home.PlannerRoute
 import dev.routinedonut.presentation.home.PlannerViewModel
+import dev.routinedonut.widget.refresh
 
 @dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
