@@ -38,10 +38,11 @@ private val timeStyle =
 
 @Composable
 fun ScheduleTime(from: Int, to: Int) {
-    val range = stringResource(R.string.schedule_range, clock(from), clock(to))
+    val labels = dev.routinedonut.presentation.scheduleText()
+    val range = stringResource(R.string.schedule_range, labels.time(from), labels.time(to))
     Column(Modifier.clearAndSetSemantics { contentDescription = range }) {
-        Text(clock(from), style = timeStyle)
-        Text(clock(to), style = timeStyle)
+        Text(labels.time(from), style = timeStyle)
+        Text(labels.time(to), style = timeStyle)
     }
 }
 

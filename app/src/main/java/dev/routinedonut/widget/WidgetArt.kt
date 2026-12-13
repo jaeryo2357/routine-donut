@@ -8,7 +8,7 @@ import kotlin.math.*
 
 private fun paint() = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
 
-fun widgetRing(state: WidgetState): Bitmap {
+fun widgetRing(state: WidgetState, dial: Dial): Bitmap {
     val size = 480
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
@@ -24,9 +24,10 @@ fun widgetRing(state: WidgetState): Bitmap {
     brush.color = 0xfffbf1e7.toInt()
     brush.strokeWidth = 80f
     canvas.drawCircle(0f, 0f, 189f, brush)
-    val band = 80f / ((state.day.maxOfOrNull { it.lane } ?: 0) + 1)
+    val pieces = dial.visible(state.day)
+    val band = 80f / ((pieces.maxOfOrNull { it.lane } ?: 0) + 1)
     val sprinkle = paint()
-    for (piece in state.day) {
+    for (piece in pieces) {
         val r = 229f - band * (piece.lane + .5f)
         val duration = piece.to - piece.from
         val gap = min(.8f, duration * .04f)
@@ -37,8 +38,8 @@ fun widgetRing(state: WidgetState): Bitmap {
             -r,
             r,
             r,
-            piece.from / 4f - 90 + gap / 2,
-            duration / 4f - gap,
+            (piece.from - dial.offset) * 360f / dial.span - 90 + gap / 2,
+            duration * 360f / dial.span - gap,
             false,
             brush,
         )
@@ -46,7 +47,7 @@ fun widgetRing(state: WidgetState): Bitmap {
             val count = (duration / 24).coerceIn(1, 16)
             sprinkle.strokeWidth = min(6f, band / 4)
             repeat(count) { i ->
-                val angle = 2 * PI * (piece.from + duration * (i + .5) / count) / DAY
+                val angle = 2 * PI * (piece.from + duration * (i + .5) / count) / dial.span
                 val radius = r + ((i * 7) % 5 - 2) * band * .1f
                 val x = sin(angle).toFloat() * radius
                 val y = -cos(angle).toFloat() * radius
@@ -61,7 +62,7 @@ fun widgetRing(state: WidgetState): Bitmap {
             color = ink.toArgb()
             strokeWidth = 5f
         }
-    canvas.rotate((state.now.hour * 60 + state.now.minute) / 4f)
+    canvas.rotate((state.now.hour * 60 + state.now.minute - dial.offset) * 360f / dial.span)
     canvas.drawLine(0f, -147f, 0f, -236f, marker)
     canvas.drawCircle(0f, -147f, 8f, marker)
     return bitmap

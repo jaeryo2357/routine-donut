@@ -9,7 +9,7 @@ import org.w3c.dom.Element
 
 // Read the same default templates as Android while keeping formatting tests on the JVM.
 internal val testText by lazy {
-    val file = File("src/main/res/values/strings.xml")
+    val file = File("src/main/res/values-ko/strings.xml")
     val strings =
         DocumentBuilderFactory.newInstance()
             .newDocumentBuilder()

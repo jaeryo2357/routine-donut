@@ -21,7 +21,7 @@ class WidgetState(val day: List<Piece>, val now: LocalDateTime) {
 
     internal fun caption(labels: ScheduleText): String =
         when {
-            next != null -> labels(R.string.next_at, clock(next.from))
+            next != null -> labels(R.string.next_at, labels.time(next.from))
             day.isEmpty() -> labels(R.string.widget_day)
             doneCount == day.size -> labels(R.string.done_count, day.size)
             else -> labels(R.string.widget_unfinished, day.size - doneCount)

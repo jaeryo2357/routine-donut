@@ -12,8 +12,8 @@ internal val Piece.reminderId: String
 internal fun Piece.timeSummary(labels: ScheduleText): String =
     labels(
         if (plan.end < plan.start) R.string.notification_overnight else R.string.notification_time,
-        clock(plan.start),
-        clock(plan.end),
+        labels.time(plan.start),
+        labels.time(plan.end),
         labels.durationText(plan.start, plan.end),
     )
 
@@ -31,8 +31,8 @@ internal fun Piece.prompt(plans: List<Plan>, snoozed: Boolean): Int {
     }
 }
 
-internal fun Piece.canSnooze(now: LocalDateTime) =
-    !done && active(now) && now.plusMinutes(5) < finish
+internal fun Piece.canSnooze(now: LocalDateTime, minutes: Int = 5) =
+    !done && active(now) && now.plusMinutes(minutes.toLong()) < finish
 
 internal fun List<Plan>.activeReminder(id: String, now: LocalDateTime) =
     pieces(this, now.toLocalDate()).find { it.reminderId == id && !it.done && it.active(now) }

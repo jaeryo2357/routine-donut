@@ -2,6 +2,8 @@ package dev.routinedonut.presentation.home
 
 import androidx.lifecycle.*
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.routinedonut.data.PlannerPreferences
+import dev.routinedonut.data.PlannerSettings
 import dev.routinedonut.domain.model.*
 import dev.routinedonut.domain.repository.PlanRepository
 import dev.routinedonut.domain.usecase.editPlan
@@ -36,6 +38,10 @@ sealed interface PlannerAction {
 
     data class Toggle(val piece: Piece) : PlannerAction
 
+    data object Settings : PlannerAction
+
+    data class ChangeSettings(val change: (PlannerSettings) -> PlannerSettings) : PlannerAction
+
     data object Back : PlannerAction
 
     data object Retry : PlannerAction
@@ -50,12 +56,16 @@ enum class PlannerEffect {
 @HiltViewModel
 class PlannerViewModel
 @Inject
-constructor(private val repository: PlanRepository, private val saved: SavedStateHandle) :
-    ViewModel() {
+constructor(
+    private val repository: PlanRepository,
+    private val saved: SavedStateHandle,
+    private val preferences: PlannerPreferences,
+) : ViewModel() {
     private val mutable =
         MutableStateFlow(
             PlannerState(
                 PlannerNavigation(
+                    settings = saved["settings"] ?: false,
                     history = saved["history"] ?: false,
                     selected = saved.get<Long>("selected")?.let(LocalDate::ofEpochDay),
                     detail = saved.get<Long>("detail")?.let(LocalDate::ofEpochDay),
@@ -63,6 +73,7 @@ constructor(private val repository: PlanRepository, private val saved: SavedStat
                 )
             )
         )
+    val settings = preferences.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val state = mutable.asStateFlow()
     private val events = Channel<PlannerEffect>(Channel.BUFFERED)
     val effects = events.receiveAsFlow()
@@ -92,6 +103,7 @@ constructor(private val repository: PlanRepository, private val saved: SavedStat
     }
 
     private fun navigate(nav: PlannerNavigation) {
+        saved["settings"] = nav.settings
         saved["history"] = nav.history
         saved["selected"] = nav.selected?.toEpochDay()
         saved["detail"] = nav.detail?.toEpochDay()
@@ -103,6 +115,17 @@ constructor(private val repository: PlanRepository, private val saved: SavedStat
         val current = state.value
         val nav = current.navigation
         when (action) {
+            PlannerAction.Settings ->
+                navigate(nav.copy(settings = true, history = false, detail = null))
+            is PlannerAction.ChangeSettings ->
+                viewModelScope.launch {
+                    try {
+                        preferences.update(action.change)
+                        events.send(PlannerEffect.Refresh)
+                    } catch (e: java.io.IOException) {
+                        events.send(PlannerEffect.SaveFailed)
+                    }
+                }
             PlannerAction.Back -> navigate(nav.back())
             PlannerAction.Retry -> if (current.loadFailed) observePlans()
             is PlannerAction.Tab -> navigate(nav.tab(action.history))
@@ -144,7 +167,8 @@ constructor(private val repository: PlanRepository, private val saved: SavedStat
                 repository.update(change)
                 if (closeEditor) mutable.update { it.copy(draft = null, saving = false) }
                 events.send(PlannerEffect.Refresh)
-                if (ask) events.send(PlannerEffect.RequestPermission)
+                if (ask && settings.value?.notifications == true)
+                    events.send(PlannerEffect.RequestPermission)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

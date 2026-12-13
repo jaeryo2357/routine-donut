@@ -11,6 +11,24 @@ class NextBoundaryTest {
     private val now = monday.atTime(23, 30)
 
     @Test
+    fun halfDayWidgetRefreshesAtNoonEvenWithoutAlerts() {
+        assertEquals(
+            monday.atTime(12, 0),
+            nextBoundary(
+                emptyList(),
+                emptyList(),
+                monday.atTime(10, 0),
+                true,
+                twelve = true,
+                notifications = false,
+            ),
+        )
+        assertNull(
+            nextBoundary(emptyList(), emptyList(), now, false, twelve = true, notifications = false)
+        )
+    }
+
+    @Test
     fun emptyDayOnlySchedulesMidnightForWidgets() {
         assertNull(nextBoundary(emptyList(), emptyList(), now, false))
         assertEquals(

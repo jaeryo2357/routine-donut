@@ -7,6 +7,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ReminderTest {
+    @Test
+    fun customIntervalMustFitInRemainingTime() {
+        assertTrue(item.canSnooze(item.finish.minusMinutes(11), 10))
+        assertFalse(item.canSnooze(item.finish.minusMinutes(10), 10))
+    }
+
     private val day = LocalDate.of(2026, 12, 13)
     private val plan = Plan("기타 연습", day, 1140, 1230, 0)
     private val now = day.atTime(19, 0)

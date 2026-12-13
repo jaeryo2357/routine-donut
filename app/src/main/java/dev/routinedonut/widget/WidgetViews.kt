@@ -19,14 +19,20 @@ import kotlin.math.roundToInt
 
 internal const val CHECK = "dev.routinedonut.CHECK"
 
-internal fun renderWidgets(context: Context, state: WidgetState, open: PendingIntent): Boolean {
+internal fun renderWidgets(
+    context: Context,
+    state: WidgetState,
+    open: PendingIntent,
+    twelve: Boolean,
+): Boolean {
     val manager = AppWidgetManager.getInstance(context)
     val mini = manager.getAppWidgetIds(ComponentName(context, TodayWidget::class.java))
     val full = manager.getAppWidgetIds(ComponentName(context, DayWidget::class.java))
     if (mini.isEmpty() && full.isEmpty()) return false
-    val labels = ScheduleText(context::getString)
+    val labels =
+        ScheduleText(twelve, context.resources.configuration.locales[0], context::getString)
     val title = state.title(labels)
-    val ring = widgetRing(state)
+    val ring = widgetRing(state, Dial.current(twelve, state.now.hour >= 12))
     val landscape =
         context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     for (id in mini + full) {
@@ -73,7 +79,7 @@ internal fun renderWidgets(context: Context, state: WidgetState, open: PendingIn
         views.setViewVisibility(R.id.countdown, if (counting) View.VISIBLE else View.GONE)
         views.setTextViewText(
             R.id.time,
-            if (current != null) labels(R.string.widget_until, clock(current.plan.end))
+            if (current != null) labels(R.string.widget_until, labels.time(current.plan.end))
             else state.caption(labels),
         )
         views.setTextViewTextSize(
@@ -110,7 +116,7 @@ internal fun renderWidgets(context: Context, state: WidgetState, open: PendingIn
             )
             views.removeAllViews(R.id.rows)
             rows.forEach { item ->
-                views.addView(R.id.rows, rowViews(context, item, state.now, open))
+                views.addView(R.id.rows, rowViews(context, item, state.now, open, labels))
             }
         }
         manager.updateAppWidget(id, views)
@@ -123,10 +129,11 @@ private fun rowViews(
     item: Piece,
     now: LocalDateTime,
     open: PendingIntent,
+    labels: ScheduleText,
 ): RemoteViews {
     val enabled = now >= item.plan.at(item.origin)
     val row = RemoteViews(context.packageName, R.layout.widget_row)
-    row.setTextViewText(R.id.startTime, clock(item.from))
+    row.setTextViewText(R.id.startTime, labels.time(item.from))
     row.setTextViewText(R.id.rowTitle, item.plan.title)
     row.setImageViewBitmap(R.id.swatch, widgetSwatch(item))
     row.setImageViewBitmap(R.id.check, widgetMark(item, enabled))

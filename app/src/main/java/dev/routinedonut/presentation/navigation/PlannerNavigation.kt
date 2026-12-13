@@ -7,9 +7,11 @@ enum class Screen {
     Today,
     History,
     Detail,
+    Settings,
 }
 
 data class PlannerNavigation(
+    val settings: Boolean = false,
     val history: Boolean = false,
     val selected: LocalDate? = null,
     val detail: LocalDate? = null,
@@ -18,7 +20,8 @@ data class PlannerNavigation(
     val stack
         get() = buildList {
             add(Screen.Today)
-            if (history) {
+            if (settings) add(Screen.Settings)
+            else if (history) {
                 add(Screen.History)
                 if (detail != null) add(Screen.Detail)
             }
@@ -29,11 +32,14 @@ data class PlannerNavigation(
 
     fun tab(showHistory: Boolean) =
         copy(
+            settings = false,
             history = showHistory,
             selected = if (showHistory) selected else null,
             detail = null,
             month = if (history && showHistory && detail == null) null else month,
         )
 
-    fun back() = if (detail != null) copy(detail = null) else copy(history = false)
+    fun back() =
+        if (settings) copy(settings = false)
+        else if (detail != null) copy(detail = null) else copy(history = false)
 }

@@ -17,8 +17,8 @@ fun parseClock(input: String): Int? {
     return value.dropLast(2).removeSuffix(":").toInt() * 60 + value.takeLast(2).toInt()
 }
 
-fun polarMinute(x: Float, y: Float) =
-    ((atan2(x.toDouble(), -y.toDouble()) * DAY / (2 * PI)).roundToInt()).mod(DAY)
+fun polarMinute(x: Float, y: Float, span: Int = DAY) =
+    ((atan2(x.toDouble(), -y.toDouble()) * span / (2 * PI)).roundToInt()).mod(span)
 
 data class Plan(
     val title: String,
@@ -92,6 +92,10 @@ fun pieces(plans: List<Plan>, date: LocalDate): List<Piece> {
         if (overnight && p.end > 0 && p.occurs(prev)) parts += Piece(p, prev, 0, p.end)
         if (p.occurs(date)) parts += Piece(p, date, p.start, if (overnight) DAY else p.end)
     }
+    return assignLanes(parts)
+}
+
+internal fun assignLanes(parts: List<Piece>): List<Piece> {
     val ends = mutableListOf<Int>()
     return parts.sortedWith(compareBy<Piece> { it.from }.thenByDescending { it.to }).map {
         val lane = ends.indexOfFirst { end -> end <= it.from }
