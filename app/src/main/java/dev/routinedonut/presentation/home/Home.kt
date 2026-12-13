@@ -94,16 +94,34 @@ private fun PlannerContent(planner: PlannerViewModel) {
         }
         return
     }
-    state.draft?.let { draft ->
-        Editor(draft, { planner.onAction(PlannerAction.Edit(null)) }) { changed, single ->
-            planner.onAction(PlannerAction.Save(changed, single))
-        }
-        return
-    }
+    // The outgoing entry still draws after the ViewModel clears its draft.
+    val editorDraft = state.draft
     NavDisplay(
-        backStack = state.navigation.stack,
-        onBack = { planner.onAction(PlannerAction.Back) },
-        entryProvider = { screen -> NavEntry(screen) { Home(screen, state, planner::onAction) } },
+        backStack = state.screens,
+        onBack = {
+            // The editor handles back itself to confirm discarding unsaved changes.
+            if (state.draft == null) planner.onAction(PlannerAction.Back)
+        },
+        entryProvider = { screen ->
+            NavEntry(
+                key = screen,
+                contentKey = screen.name,
+                metadata = screen.transitionMetadata(),
+            ) {
+                Surface(Modifier.fillMaxSize(), color = paper) {
+                    if (screen == Screen.Editor) {
+                        Editor(
+                            checkNotNull(editorDraft),
+                            { planner.onAction(PlannerAction.Edit(null)) },
+                        ) { changed, single ->
+                            planner.onAction(PlannerAction.Save(changed, single))
+                        }
+                    } else {
+                        Home(screen, state, planner::onAction)
+                    }
+                }
+            }
+        },
     )
 }
 
@@ -119,7 +137,14 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
         }
     val history = screen != Screen.Today
     val month = state.navigation.month ?: YearMonth.from(today)
-    val date = (if (history) state.navigation.detail else state.navigation.selected) ?: today
+    val date =
+        if (screen == Screen.Detail) {
+            // Keep the last viewed date on screen until the pop animation finishes.
+            val detail = state.navigation.detail
+            var lastDate by remember { mutableStateOf(detail ?: today) }
+            if (detail != null) SideEffect { lastDate = detail }
+            detail ?: lastDate
+        } else state.navigation.selected ?: today
     fun navigate(day: LocalDate) = dispatch(PlannerAction.Select(day))
     fun add(a: Int, b: Int) {
         dispatch(PlannerAction.Edit(Draft(Plan("", date, a, b, plans.size % colors.size))))

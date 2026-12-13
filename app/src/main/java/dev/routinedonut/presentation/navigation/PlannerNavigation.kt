@@ -7,6 +7,7 @@ enum class Screen {
     Today,
     History,
     Detail,
+    Editor,
     Settings,
 }
 

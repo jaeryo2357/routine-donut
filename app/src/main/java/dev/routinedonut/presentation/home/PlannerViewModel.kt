@@ -9,6 +9,7 @@ import dev.routinedonut.domain.repository.PlanRepository
 import dev.routinedonut.domain.usecase.editPlan
 import dev.routinedonut.presentation.editor.Draft
 import dev.routinedonut.presentation.navigation.PlannerNavigation
+import dev.routinedonut.presentation.navigation.Screen
 import java.time.*
 import javax.inject.Inject
 import kotlinx.coroutines.*
@@ -23,7 +24,10 @@ data class PlannerState(
     val saving: Boolean = false,
     val loading: Boolean = true,
     val loadFailed: Boolean = false,
-)
+) {
+    val screens: List<Screen>
+        get() = if (draft == null) navigation.stack else navigation.stack + Screen.Editor
+}
 
 sealed interface PlannerAction {
     data class Tab(val history: Boolean) : PlannerAction
