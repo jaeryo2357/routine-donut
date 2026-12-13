@@ -239,6 +239,8 @@ fun Donut(
         }
 
         if (labels.twelve)
-            Options(periods, if (pm) 1 else 0, Modifier.padding(top = 8.dp).width(180.dp), select)
+            Options(periods, if (pm) 1 else 0, Modifier.padding(top = 8.dp).width(180.dp)) {
+                select(it == 1)
+            }
     }
 }
