@@ -1,8 +1,12 @@
 [versions]
+hilt = "2.57.2"
+room = "2.8.4"
 agp = "8.11.1"
 kotlin = "2.2.21"
 
 [plugins]
+ksp = { id = "com.google.devtools.ksp", version = "2.2.21-2.0.4" }
+hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 android = { id = "com.android.application", version.ref = "agp" }
 kotlin = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
@@ -15,3 +19,8 @@ foundation = { module = "androidx.compose.foundation:foundation" }
 ui = { module = "androidx.compose.ui:ui" }
 icons = { module = "androidx.compose.material:material-icons-core", version = "1.7.8" }
 junit = { module = "junit:junit", version = "4.13.2" }
+hilt = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
+hiltCompiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }
+room = { module = "androidx.room:room-runtime", version.ref = "room" }
+roomCompiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+runner = { module = "androidx.test:runner", version = "1.7.0" }
