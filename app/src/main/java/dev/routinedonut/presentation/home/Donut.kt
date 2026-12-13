@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -152,14 +153,10 @@ fun Donut(
                     arc(a, (b - a).mod(DAY), w * .337f, w * .18f, accent.copy(alpha = .75f))
                 }
                 if (today) {
-                    drawLine(
-                        ink,
-                        point(minute, w * .245f),
-                        point(minute, w * .444f),
-                        2.dp.toPx(),
-                        StrokeCap.Round,
+                    drawCurrentTimeMarker(
+                        tip = point(minute, w * .244f),
+                        hub = point(minute, w * .428f),
                     )
-                    drawCircle(ink, 4.dp.toPx(), point(minute, w * .245f))
                 }
             }
             listOf(
@@ -197,7 +194,7 @@ fun Donut(
                             Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Text(labels.time(minute), color = secondary, fontSize = 14.sp)
+                            Text(labels.time(minute), color = accent, fontSize = 14.sp)
                             Text(
                                 item.plan.title,
                                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
@@ -221,6 +218,7 @@ fun Donut(
                     Text(
                         if (today) labels.time(minute)
                         else stringResource(R.string.plan_count, entries.size),
+                        color = if (today) accent else ink,
                         fontSize = 21.sp,
                     )
                     val next = entries.firstOrNull { it.from > minute }
@@ -243,4 +241,29 @@ fun Donut(
                 select(it == 1)
             }
     }
+}
+
+// Keep the hub outside the schedule lanes and clear of the hour ticks.
+private fun DrawScope.drawCurrentTimeMarker(tip: Offset, hub: Offset) {
+    val unit = minOf(1.dp.toPx(), size.minDimension / 320f)
+    val axis = hub - tip
+    val length = axis.getDistance()
+    if (length == 0f) return
+    val direction = axis / length
+    val side = Offset(-direction.y, direction.x) * unit
+    val hand = Path().apply {
+        val left = hub + side * 1.7f
+        val right = hub - side * 1.7f
+        moveTo(left.x, left.y)
+        lineTo(tip.x, tip.y)
+        lineTo(right.x, right.y)
+        close()
+    }
+
+    // The light edge separates the hand from both pastel fills and completion marks.
+    drawPath(hand, paper, style = Stroke(width = 2f * unit, join = StrokeJoin.Round))
+    drawPath(hand, accent)
+    drawCircle(paper, 6.5f * unit, hub)
+    drawCircle(accent, 5f * unit, hub)
+    drawCircle(paper, 2f * unit, hub)
 }
