@@ -1,0 +1,17 @@
+[versions]
+agp = "8.11.1"
+kotlin = "2.2.21"
+
+[plugins]
+android = { id = "com.android.application", version.ref = "agp" }
+kotlin = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+
+[libraries]
+bom = { module = "androidx.compose:compose-bom", version = "2025.12.00" }
+activity = { module = "androidx.activity:activity-compose", version = "1.12.0" }
+material = { module = "androidx.compose.material3:material3" }
+foundation = { module = "androidx.compose.foundation:foundation" }
+ui = { module = "androidx.compose.ui:ui" }
+icons = { module = "androidx.compose.material:material-icons-core", version = "1.7.8" }
+junit = { module = "junit:junit", version = "4.13.2" }
