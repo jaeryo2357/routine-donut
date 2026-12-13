@@ -386,7 +386,15 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                 )
             },
             confirmButton = {
-                TextButton({ if (discard) close() else save(null, single) }) {
+                TextButton({
+                    if (discard) {
+                        discard = false
+                        close()
+                    } else {
+                        delete = false
+                        save(null, single)
+                    }
+                }) {
                     Text(
                         if (discard) stringResource(R.string.discard)
                         else stringResource(R.string.delete),
