@@ -1,8 +1,5 @@
 package dev.routinedonut
 
-import dev.routinedonut.domain.model.*
-import dev.routinedonut.domain.usecase.editPlan
-
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -26,14 +23,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.*
+import dev.routinedonut.domain.model.*
+import dev.routinedonut.domain.usecase.editPlan
 import java.time.*
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 val appFont =
     FontFamily(Font(R.font.pretendard), Font(R.font.pretendard_semibold, FontWeight.SemiBold))
 
+@dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -44,7 +45,7 @@ class MainActivity : ComponentActivity() {
                 darkScrim = android.graphics.Color.BLACK,
             )
         enableEdgeToEdge(statusBarStyle = lightBar, navigationBarStyle = lightBar)
-        val store = Store(this)
+        val store = (application as RoutineApplication).repository
         refresh(this)
         setContent {
             MaterialTheme(
@@ -67,7 +68,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun Home(store: Store) {
+fun Home(store: dev.routinedonut.domain.repository.PlanRepository) {
     val context = LocalContext.current
     val permission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -96,17 +97,15 @@ fun Home(store: Store) {
     fun back() {
         if (detail != null) detail = null else history = false
     }
-    var plans by remember { mutableStateOf(store.load()) }
-    DisposableEffect(store) {
-        val stop = store.observe { plans = it }
-        onDispose { stop() }
-    }
-    fun update(list: List<Plan>) {
-        store.save(list)
-        refresh(context)
-        if (plans.isEmpty() && list.isNotEmpty() && android.os.Build.VERSION.SDK_INT >= 33)
-            permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-        plans = list
+    val plans by store.plans.collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+    fun update(transform: (List<Plan>) -> List<Plan>) {
+        scope.launch {
+            store.update(transform)
+            refresh(context)
+            if (plans.isEmpty() && android.os.Build.VERSION.SDK_INT >= 33)
+                permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
     val itemsToday = remember(plans, date) { pieces(plans, date) }
     val listState = key(date) { rememberLazyListState() }
@@ -117,7 +116,7 @@ fun Home(store: Store) {
     }
     draft?.let { d ->
         Editor(d, { draft = null }) { changed, single ->
-            update(editPlan(plans, d.plan.id, changed, if (single) d.origin else null))
+            update { editPlan(it, d.plan.id, changed, if (single) d.origin else null) }
             draft = null
         }
         return
@@ -246,13 +245,13 @@ fun Home(store: Store) {
                                 tone = colors[p.color],
                                 checked = part.done,
                                 onToggle = {
-                                    update(
-                                        plans.map {
+                                    update { latest ->
+                                        latest.map {
                                             if (it.id == p.id)
                                                 it.toggle(part.origin, LocalDateTime.now())
                                             else it
                                         }
-                                    )
+                                    }
                                 },
                                 enabled = now >= p.at(part.origin),
                             )
