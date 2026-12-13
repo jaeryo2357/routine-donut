@@ -1,4 +1,4 @@
-package dev.routinedonut
+package dev.routinedonut.domain.model
 
 import java.time.LocalDate
 import java.time.LocalDateTime

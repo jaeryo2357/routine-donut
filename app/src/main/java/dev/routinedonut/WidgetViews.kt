@@ -1,5 +1,7 @@
 package dev.routinedonut
 
+import dev.routinedonut.domain.model.*
+
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.*

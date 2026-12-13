@@ -1,5 +1,7 @@
 package dev.routinedonut
 
+import dev.routinedonut.domain.model.*
+
 import android.Manifest
 import android.app.*
 import android.appwidget.*
