@@ -24,3 +24,6 @@ hiltCompiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt
 room = { module = "androidx.room:room-runtime", version.ref = "room" }
 roomCompiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 runner = { module = "androidx.test:runner", version = "1.7.0" }
+navigation = { module = "androidx.navigation3:navigation3-ui", version = "1.0.0" }
+lifecycle = { module = "androidx.lifecycle:lifecycle-runtime-compose", version = "2.10.0" }
+viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version = "2.10.0" }

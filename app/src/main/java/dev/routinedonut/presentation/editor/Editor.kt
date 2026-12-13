@@ -1,6 +1,4 @@
-package dev.routinedonut
-
-import dev.routinedonut.domain.model.*
+package dev.routinedonut.presentation.editor
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
@@ -22,6 +20,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
+import dev.routinedonut.*
+import dev.routinedonut.domain.model.*
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale

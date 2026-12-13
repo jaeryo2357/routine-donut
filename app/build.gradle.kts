@@ -27,6 +27,9 @@ android {
 kotlin { jvmToolchain(17) }
 
 dependencies {
+    implementation(libs.navigation)
+    implementation(libs.lifecycle)
+    implementation(libs.viewmodel)
     implementation(libs.hilt)
     ksp(libs.hiltCompiler)
     implementation(libs.room)

@@ -1,6 +1,4 @@
-package dev.routinedonut
-
-import dev.routinedonut.domain.model.*
+package dev.routinedonut.presentation.editor
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -15,6 +13,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
+import dev.routinedonut.*
+import dev.routinedonut.domain.model.*
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale

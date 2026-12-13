@@ -1,6 +1,4 @@
-package dev.routinedonut
-
-import dev.routinedonut.domain.model.*
+package dev.routinedonut.presentation.home
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -19,17 +17,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import dev.routinedonut.*
+import dev.routinedonut.domain.model.*
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.math.*
-
-val colors =
-    listOf(0xFFC4B6EC, 0xFFF4B6BD, 0xFFAAD9C6, 0xFFFFD19F, 0xFFA7CEEA, 0xFFE5CF8A).map { Color(it) }
-val ink = Color(0xFF382C29)
-val accent = Color(0xFF9D4658)
-val secondary = Color(0xFF6C605B)
-val paper = Color(0xFFFFFCF8)
 
 @Composable
 fun Donut(date: LocalDate, now: LocalDateTime, entries: List<Piece>, create: (Int, Int) -> Unit) {
