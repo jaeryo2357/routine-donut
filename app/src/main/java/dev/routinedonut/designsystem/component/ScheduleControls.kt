@@ -1,6 +1,4 @@
-package dev.routinedonut
-
-import dev.routinedonut.domain.model.*
+package dev.routinedonut.designsystem.component
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -23,6 +21,8 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.routinedonut.designsystem.theme.*
+import dev.routinedonut.domain.model.*
 
 private val timeStyle =
     TextStyle(
