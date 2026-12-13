@@ -8,6 +8,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <receiver android:name=".notification.ReminderReceiver" android:exported="false"/>
         <receiver android:name=".DayWidget" android:label="루틴도넛 · 하루 시간표" android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>

@@ -15,7 +15,7 @@ fun refresh(context: Context) {
 
 private val refreshLock = Mutex()
 
-internal suspend fun RoutineApplication.syncPlanner(alarmTime: Long) =
+internal suspend fun RoutineApplication.syncPlanner(alarmTime: Long, replay: String?) =
     refreshLock.withLock {
         val context = this
         val plans = repository.plans.first()
@@ -33,5 +33,5 @@ internal suspend fun RoutineApplication.syncPlanner(alarmTime: Long) =
         val hasWidgets = renderWidgets(context, WidgetState(day, now), open)
 
         scheduleBoundary(context, nextBoundary(plans, day, now, hasWidgets))
-        notifyStarts(context, active, alarmTime, open)
+        notifyStarts(context, plans, active, alarmTime, replay, open)
     }
