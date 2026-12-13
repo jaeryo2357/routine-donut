@@ -15,12 +15,13 @@ class RoutineApplication : Application() {
     internal fun refreshPlanner(
         alarmTime: Long = 0,
         finish: () -> Unit = {},
+        replay: String? = null,
         beforeRefresh: suspend RoutineApplication.() -> Unit = {},
     ) {
         scope.launch {
             try {
                 beforeRefresh()
-                syncPlanner(alarmTime)
+                syncPlanner(alarmTime, replay)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
