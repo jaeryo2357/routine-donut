@@ -14,22 +14,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.*
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
+import dev.routinedonut.R
 import dev.routinedonut.designsystem.component.*
 import dev.routinedonut.designsystem.theme.*
 import dev.routinedonut.domain.model.*
-import dev.routinedonut.presentation.label
+import dev.routinedonut.presentation.scheduleText
 import java.time.LocalDate
 
 data class Draft(val plan: Plan, val origin: LocalDate? = null)
 
 @Composable
-private fun TimeField(label: String, value: String, update: (String) -> Unit, modifier: Modifier) {
+private fun TimeField(end: Boolean, value: String, update: (String) -> Unit, modifier: Modifier) {
     val focus = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
     var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
@@ -41,7 +44,8 @@ private fun TimeField(label: String, value: String, update: (String) -> Unit, mo
             textAlign = TextAlign.Center,
             color = ink,
         )
-    val end = label == "종료"
+    val label = stringResource(if (end) R.string.end_label else R.string.start_label)
+    val description = stringResource(R.string.time_description, label)
     BasicTextField(
         field.copy(text = value),
         { next ->
@@ -56,7 +60,7 @@ private fun TimeField(label: String, value: String, update: (String) -> Unit, mo
                 if (focused) field = TextFieldValue(value, TextRange(0, value.length))
                 else parseClock(value)?.let { v -> update(clock(v)) }
             }
-            .semantics { contentDescription = "$label 시간" },
+            .semantics { contentDescription = description },
         singleLine = true,
         textStyle = style,
         cursorBrush = SolidColor(accent),
@@ -88,6 +92,9 @@ private fun TimeField(label: String, value: String, update: (String) -> Unit, mo
 
 @Composable
 fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
+    val labels = scheduleText()
+    val nameLabel = stringResource(R.string.plan_name)
+    val colorNames = stringArrayResource(R.array.plan_color_names)
     val p = draft.plan
     val date = draft.origin ?: p.first
     var name by remember { mutableStateOf(p.title) }
@@ -142,17 +149,24 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 18.dp)
     ) {
-        PageHeader(if (editing) "일정 수정" else "새 일정", ::exit) {
+        PageHeader(
+            if (editing) stringResource(R.string.edit_plan) else stringResource(R.string.new_plan),
+            ::exit,
+        ) {
             if (editing)
                 IconButton({ delete = true }) {
-                    Icon(Icons.Default.Delete, "일정 삭제", tint = secondary)
+                    Icon(
+                        Icons.Default.Delete,
+                        stringResource(R.string.delete_plan),
+                        tint = secondary,
+                    )
                 }
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 3.dp)
         ) {
             Spacer(Modifier.height(18.dp))
-            Text(date.label(), fontSize = 14.sp, color = secondary)
+            Text(labels.dateLabel(date), fontSize = 14.sp, color = secondary)
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -166,7 +180,7 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                     name,
                     { name = it.take(80) },
                     Modifier.weight(1f).heightIn(min = 48.dp).semantics {
-                        contentDescription = "일정 이름"
+                        contentDescription = nameLabel
                     },
                     textStyle =
                         TextStyle(
@@ -183,7 +197,7 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                         Box(contentAlignment = Alignment.CenterStart) {
                             if (name.isEmpty())
                                 Text(
-                                    "일정 이름",
+                                    nameLabel,
                                     fontSize = 24.sp,
                                     fontWeight = semi,
                                     color = secondary,
@@ -199,15 +213,16 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                     .padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TimeField("시작", start, { start = it }, Modifier.weight(1f))
+                TimeField(false, start, { start = it }, Modifier.weight(1f))
                 Text("→", fontSize = 20.sp, color = secondary)
-                TimeField("종료", end, { end = it }, Modifier.weight(1f))
+                TimeField(true, end, { end = it }, Modifier.weight(1f))
             }
             val message =
                 when {
-                    a == null || b == null -> "시간은 0930처럼 입력해 주세요"
-                    a == b -> "시작과 종료 시간을 다르게 입력해 주세요"
-                    else -> (if (b < a) "다음 날 종료 · " else "") + durationText(a, b)
+                    a == null || b == null -> stringResource(R.string.time_invalid)
+                    a == b -> stringResource(R.string.time_equal)
+                    b < a -> stringResource(R.string.time_overnight, labels.durationText(a, b))
+                    else -> labels.durationText(a, b)
                 }
             Text(
                 message,
@@ -225,7 +240,8 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                         enabled = a != null,
                     ) {
                         Text(
-                            if (n == 60) "1시간" else "${n}분",
+                            if (n == 60) stringResource(R.string.duration_hours, 1)
+                            else stringResource(R.string.duration_minutes, n),
                             fontFamily = appFont,
                             color = if (a != null && b == (a + n) % DAY) accent else secondary,
                         )
@@ -233,14 +249,14 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Text("일정 색상", fontWeight = semi)
+            Text(stringResource(R.string.plan_color), fontWeight = semi)
             Row(Modifier.padding(vertical = 10.dp)) {
                 colors.forEachIndexed { i, c ->
                     Box(
                         Modifier.weight(1f)
                             .height(48.dp)
                             .semantics {
-                                contentDescription = listOf("보라", "분홍", "민트", "살구", "하늘", "노랑")[i]
+                                contentDescription = colorNames[i]
                                 selected = i == color
                             }
                             .clickable { color = i },
@@ -258,7 +274,7 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
             if (recurring) {
-                Text("변경 범위", fontWeight = semi)
+                Text(stringResource(R.string.edit_scope), fontWeight = semi)
                 Row(
                     Modifier.padding(vertical = 10.dp)
                         .background(Color(0xFFF2EEE9), RoundedCornerShape(15.dp))
@@ -275,7 +291,8 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                if (one) "이날만" else "전체 반복",
+                                if (one) stringResource(R.string.scope_single)
+                                else stringResource(R.string.scope_all),
                                 fontSize = 15.sp,
                                 fontWeight = if (one == single) semi else FontWeight.Normal,
                             )
@@ -300,7 +317,11 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
             }
             Spacer(Modifier.height(16.dp))
         }
-        PrimaryAction(if (editing) "변경 저장" else "일정 추가", valid) {
+        PrimaryAction(
+            if (editing) stringResource(R.string.save_changes)
+            else stringResource(R.string.add_plan),
+            valid,
+        ) {
             save(schedule.copy(title = name.trim(), start = a!!, end = b!!, color = color), single)
         }
     }
@@ -313,9 +334,10 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
             containerColor = paper,
             title = {
                 Text(
-                    if (discard) "변경 사항을 버릴까요?"
-                    else if (single) "이날 일정만 삭제할까요?"
-                    else if (recurring) "전체 반복 일정을 삭제할까요?" else "일정을 삭제할까요?",
+                    if (discard) stringResource(R.string.discard_title)
+                    else if (single) stringResource(R.string.delete_single)
+                    else if (recurring) stringResource(R.string.delete_series)
+                    else stringResource(R.string.delete_title),
                     fontFamily = appFont,
                     fontSize = 18.sp,
                     fontWeight = semi,
@@ -323,14 +345,19 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
             },
             text = {
                 Text(
-                    if (discard) "입력한 내용은 저장되지 않아요."
-                    else if (recurring && !single) "이전 완료 기록도 함께 삭제돼요." else p.title,
+                    if (discard) stringResource(R.string.discard_message)
+                    else if (recurring && !single) stringResource(R.string.delete_warning)
+                    else p.title,
                     fontFamily = appFont,
                 )
             },
             confirmButton = {
                 TextButton({ if (discard) close() else save(null, single) }) {
-                    Text(if (discard) "버리기" else "삭제", color = Color(0xFFA23131))
+                    Text(
+                        if (discard) stringResource(R.string.discard)
+                        else stringResource(R.string.delete),
+                        color = Color(0xFFA23131),
+                    )
                 }
             },
             dismissButton = {
@@ -338,7 +365,7 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                     discard = false
                     delete = false
                 }) {
-                    Text("취소")
+                    Text(stringResource(R.string.cancel))
                 }
             },
         )

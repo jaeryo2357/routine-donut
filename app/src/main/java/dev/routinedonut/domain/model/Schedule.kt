@@ -52,17 +52,6 @@ data class Plan(
         return generateSequence(maxOf(date, first)) { it.plusDays(1) }.filter(::occurs)
     }
 
-    fun repeatLabel(): String {
-        val weekdays =
-            when (days) {
-                (1..7).toSet() -> if (everyOtherWeek) "월~일" else return "매일"
-                (1..5).toSet() -> "평일"
-                setOf(6, 7) -> "주말"
-                else -> "월화수목금토일".filterIndexed { i, _ -> i + 1 in days }.toList().joinToString("·")
-            }
-        return (if (everyOtherWeek) "격주 " else "매주 ") + weekdays
-    }
-
     fun at(date: LocalDate) = date.atStartOfDay().plusMinutes(start.toLong())
 
     fun toggle(date: LocalDate, now: LocalDateTime): Plan {
@@ -114,13 +103,4 @@ fun pieces(plans: List<Plan>, date: LocalDate): List<Piece> {
             it.copy(lane = lane)
         }
     }
-}
-
-fun durationText(start: Int, end: Int): String {
-    val minutes = (end - start).mod(DAY)
-    return listOfNotNull(
-            if (minutes >= 60) "${minutes / 60}시간" else null,
-            if (minutes % 60 != 0) "${minutes % 60}분" else null,
-        )
-        .joinToString(" ")
 }

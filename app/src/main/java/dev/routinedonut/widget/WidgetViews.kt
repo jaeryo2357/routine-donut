@@ -13,9 +13,8 @@ import dev.routinedonut.DayWidget
 import dev.routinedonut.R
 import dev.routinedonut.TodayWidget
 import dev.routinedonut.domain.model.*
+import dev.routinedonut.presentation.ScheduleText
 import java.time.*
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.roundToInt
 
 internal const val CHECK = "dev.routinedonut.CHECK"
@@ -25,6 +24,8 @@ internal fun renderWidgets(context: Context, state: WidgetState, open: PendingIn
     val mini = manager.getAppWidgetIds(ComponentName(context, TodayWidget::class.java))
     val full = manager.getAppWidgetIds(ComponentName(context, DayWidget::class.java))
     if (mini.isEmpty() && full.isEmpty()) return false
+    val labels = ScheduleText(context::getString)
+    val title = state.title(labels)
     val ring = widgetRing(state)
     val landscape =
         context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -59,8 +60,8 @@ internal fun renderWidgets(context: Context, state: WidgetState, open: PendingIn
         views.setViewPadding(R.id.centerText, inset, 0, inset, 0)
         views.setImageViewBitmap(R.id.ring, ring)
         views.setOnClickPendingIntent(R.id.widget, open)
-        views.setTextViewText(R.id.title, state.title)
-        views.setContentDescription(R.id.title, state.title)
+        views.setTextViewText(R.id.title, title)
+        views.setContentDescription(R.id.title, title)
         val titleSize = (diameter * .105f).coerceIn(11f, 17f)
         views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_SP, titleSize)
         val current = state.active.firstOrNull()
@@ -72,7 +73,8 @@ internal fun renderWidgets(context: Context, state: WidgetState, open: PendingIn
         views.setViewVisibility(R.id.countdown, if (counting) View.VISIBLE else View.GONE)
         views.setTextViewText(
             R.id.time,
-            if (current != null) clock(current.plan.end) + "까지" else state.caption,
+            if (current != null) labels(R.string.widget_until, clock(current.plan.end))
+            else state.caption(labels),
         )
         views.setTextViewTextSize(
             R.id.time,
@@ -87,7 +89,10 @@ internal fun renderWidgets(context: Context, state: WidgetState, open: PendingIn
         views.setChronometerCountDown(R.id.countdown, true)
         val remaining =
             if (current == null) 0L else Duration.between(state.now, current.finish).toMillis()
-        val format = if (diameter >= 146 && remaining < 3600000L) "%s 남음" else "%s"
+        val format =
+            if (diameter >= 146 && remaining < 3600000L)
+                context.getString(R.string.widget_remaining)
+            else "%s"
         views.setChronometer(
             R.id.countdown,
             SystemClock.elapsedRealtime() + remaining,
@@ -97,9 +102,12 @@ internal fun renderWidgets(context: Context, state: WidgetState, open: PendingIn
         if (detailed) {
             views.setTextViewText(
                 R.id.date,
-                state.now.format(DateTimeFormatter.ofPattern("M월 d일 EEEE", Locale.KOREAN)),
+                labels.dateLabel(state.now.toLocalDate(), R.string.date_day),
             )
-            views.setTextViewText(R.id.progress, "${state.doneCount}/${state.day.size} 완료")
+            views.setTextViewText(
+                R.id.progress,
+                labels(R.string.widget_progress, state.doneCount, state.day.size),
+            )
             views.removeAllViews(R.id.rows)
             rows.forEach { item ->
                 views.addView(R.id.rows, rowViews(context, item, state.now, open))
@@ -124,11 +132,11 @@ private fun rowViews(
     row.setImageViewBitmap(R.id.check, widgetMark(item, enabled))
     val action =
         when {
-            !enabled -> "시작 전"
-            item.done -> "완료 취소"
-            else -> "완료"
+            !enabled -> R.string.widget_before
+            item.done -> R.string.widget_undo
+            else -> R.string.completion_description
         }
-    row.setContentDescription(R.id.check, item.plan.title + " " + action)
+    row.setContentDescription(R.id.check, context.getString(action, item.plan.title))
     val intent =
         Intent(context, TodayWidget::class.java)
             .setAction(CHECK)

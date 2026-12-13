@@ -1,7 +1,6 @@
 package dev.routinedonut
 
 import dev.routinedonut.domain.model.*
-import dev.routinedonut.presentation.home.dayTitle
 import java.time.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -103,8 +102,8 @@ class MonthRecordTest {
 
     @Test
     fun onlyTodayInPlannerUsesRelativeTitle() {
-        assertEquals("오늘", dayTitle(day, day, false))
-        assertEquals("12월 14일 월요일", dayTitle(day.plusDays(1), day, false))
-        assertEquals("2026년 12월 13일 (일)", dayTitle(day, day, true))
+        assertEquals("오늘", testText.dayTitle(day, day, false))
+        assertEquals("12월 14일 월요일", testText.dayTitle(day.plusDays(1), day, false))
+        assertEquals("2026년 12월 13일 (일)", testText.dayTitle(day, day, true))
     }
 }

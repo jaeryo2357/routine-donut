@@ -13,7 +13,7 @@ class RepeatTest {
     @Test
     fun weeklyDefault() {
         assertTrue(weekly.occurs(monday.plusWeeks(1)))
-        assertEquals("매주 월·수", weekly.repeatLabel())
+        assertEquals("매주 월·수", testText.repeatLabel(weekly))
     }
 
     @Test
@@ -22,7 +22,7 @@ class RepeatTest {
             listOf(0L, 2L, 14L, 16L).map { monday.plusDays(it) },
             alternate.occurrencesFrom(monday).take(4).toList(),
         )
-        assertEquals("격주 월·수", alternate.repeatLabel())
+        assertEquals("격주 월·수", testText.repeatLabel(alternate))
     }
 
     @Test

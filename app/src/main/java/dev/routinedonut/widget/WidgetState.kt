@@ -1,26 +1,30 @@
 package dev.routinedonut.widget
 
+import dev.routinedonut.R
 import dev.routinedonut.domain.model.*
+import dev.routinedonut.presentation.ScheduleText
 import java.time.LocalDateTime
 
 class WidgetState(val day: List<Piece>, val now: LocalDateTime) {
     val doneCount = day.count { it.done }
     val active = day.filter { it.active(now) && !it.done }
     val next = day.firstOrNull { it.plan.at(it.origin) > now && !it.done }
-    val title =
+
+    internal fun title(labels: ScheduleText): String =
         when {
             active.isNotEmpty() -> active.first().plan.title
             next != null -> next.plan.title
-            day.isEmpty() -> "일정 추가"
-            doneCount == day.size -> "모두 완료"
-            else -> "자유 시간"
+            day.isEmpty() -> labels(R.string.add_plan)
+            doneCount == day.size -> labels(R.string.widget_finished)
+            else -> labels(R.string.free_time)
         }
-    val caption =
+
+    internal fun caption(labels: ScheduleText): String =
         when {
-            next != null -> "다음 " + clock(next.from)
-            day.isEmpty() -> "오늘 하루"
-            doneCount == day.size -> "${day.size}개 완료"
-            else -> "미완료 ${day.size-doneCount}개"
+            next != null -> labels(R.string.next_at, clock(next.from))
+            day.isEmpty() -> labels(R.string.widget_day)
+            doneCount == day.size -> labels(R.string.done_count, day.size)
+            else -> labels(R.string.widget_unfinished, day.size - doneCount)
         }
 
     fun rows(limit: Int): List<Piece> {

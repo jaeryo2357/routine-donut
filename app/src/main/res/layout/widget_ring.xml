@@ -6,7 +6,7 @@
         android:layout_gravity="center" android:orientation="vertical" android:gravity="center">
         <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:gravity="center" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"
-            android:fontFamily="@font/pretendard_semibold" android:textSize="15sp" android:textColor="#382C29" android:text="루틴도넛"/>
+            android:fontFamily="@font/pretendard_semibold" android:textSize="15sp" android:textColor="#382C29" android:text="@string/app_name"/>
         <TextView android:id="@+id/time" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="3dp" android:includeFontPadding="false" android:fontFamily="@font/pretendard"
             android:maxLines="1" android:textSize="12sp" android:textColor="#6C605B"/>
