@@ -17,7 +17,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
-import dev.routinedonut.*
+import dev.routinedonut.designsystem.theme.*
 import dev.routinedonut.domain.model.*
 import java.time.Duration
 import java.time.LocalDate

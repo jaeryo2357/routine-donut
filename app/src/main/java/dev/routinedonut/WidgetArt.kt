@@ -1,9 +1,9 @@
 package dev.routinedonut
 
-import dev.routinedonut.domain.model.*
-
 import android.graphics.*
 import androidx.compose.ui.graphics.toArgb
+import dev.routinedonut.designsystem.theme.*
+import dev.routinedonut.domain.model.*
 import kotlin.math.*
 
 private fun paint() = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }

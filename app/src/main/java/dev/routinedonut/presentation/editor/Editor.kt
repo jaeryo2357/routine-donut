@@ -20,39 +20,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
-import dev.routinedonut.*
+import dev.routinedonut.designsystem.component.*
+import dev.routinedonut.designsystem.theme.*
 import dev.routinedonut.domain.model.*
+import dev.routinedonut.presentation.label
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 data class Draft(val plan: Plan, val origin: LocalDate? = null)
-
-val semi = FontWeight.SemiBold
-
-fun LocalDate.label() = format(DateTimeFormatter.ofPattern("M월 d일 (E)", Locale.KOREAN))
-
-@Composable
-fun PageHeader(title: String, close: () -> Unit, trailing: @Composable () -> Unit = {}) {
-    Box(Modifier.fillMaxWidth().heightIn(min = 56.dp), contentAlignment = Alignment.Center) {
-        IconButton(close, Modifier.align(Alignment.CenterStart)) { Icon(Icons.Default.Close, "닫기") }
-        Text(title, fontWeight = semi, fontSize = 16.sp)
-        Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
-    }
-}
-
-@Composable
-fun PrimaryAction(text: String, enabled: Boolean, action: () -> Unit) {
-    Button(
-        action,
-        Modifier.fillMaxWidth().padding(vertical = 10.dp).heightIn(min = 54.dp),
-        enabled = enabled,
-        shape = RoundedCornerShape(18.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = ink, contentColor = Color.White),
-    ) {
-        Text(text, fontFamily = appFont, fontWeight = semi, fontSize = 16.sp)
-    }
-}
 
 @Composable
 private fun TimeField(label: String, value: String, update: (String) -> Unit, modifier: Modifier) {

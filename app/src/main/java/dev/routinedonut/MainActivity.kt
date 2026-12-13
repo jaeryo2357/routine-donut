@@ -6,24 +6,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.shape.*
-import androidx.compose.material.icons.automirrored.filled.*
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.*
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.*
-import androidx.compose.ui.unit.*
-import dev.routinedonut.domain.model.*
-import dev.routinedonut.presentation.home.*
-import java.time.*
-
-val appFont =
-    FontFamily(Font(R.font.pretendard), Font(R.font.pretendard_semibold, FontWeight.SemiBold))
+import dev.routinedonut.designsystem.theme.RoutineTheme
+import dev.routinedonut.presentation.home.PlannerRoute
+import dev.routinedonut.presentation.home.PlannerViewModel
 
 @dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -38,22 +23,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = lightBar, navigationBarStyle = lightBar)
         val planner by viewModels<PlannerViewModel>()
         refresh(this)
-        setContent {
-            MaterialTheme(
-                colorScheme =
-                    lightColorScheme(
-                        primary = accent,
-                        background = paper,
-                        surface = paper,
-                        onSurface = ink,
-                    )
-            ) {
-                Surface(Modifier.fillMaxSize()) {
-                    ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = appFont)) {
-                        PlannerRoute(planner)
-                    }
-                }
-            }
-        }
+        setContent { RoutineTheme { PlannerRoute(planner) } }
     }
 }

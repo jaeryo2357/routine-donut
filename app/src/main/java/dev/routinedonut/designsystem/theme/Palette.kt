@@ -1,4 +1,4 @@
-package dev.routinedonut
+package dev.routinedonut.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 

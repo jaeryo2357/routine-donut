@@ -1,7 +1,5 @@
 package dev.routinedonut
 
-import dev.routinedonut.domain.model.*
-
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.*
@@ -11,6 +9,8 @@ import android.os.SystemClock
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import dev.routinedonut.designsystem.theme.*
+import dev.routinedonut.domain.model.*
 import java.time.*
 import java.time.format.DateTimeFormatter
 import java.util.Locale
