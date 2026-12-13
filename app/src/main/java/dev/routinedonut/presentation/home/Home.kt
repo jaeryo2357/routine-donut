@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
 import dev.routinedonut.R
+import dev.routinedonut.data.localized
 import dev.routinedonut.designsystem.component.*
 import dev.routinedonut.designsystem.theme.*
 import dev.routinedonut.domain.model.*
@@ -29,19 +30,44 @@ import dev.routinedonut.presentation.editor.*
 import dev.routinedonut.presentation.history.*
 import dev.routinedonut.presentation.navigation.*
 import dev.routinedonut.presentation.scheduleText
+import dev.routinedonut.presentation.settings.*
 import dev.routinedonut.widget.refresh
 import java.time.*
 import kotlinx.coroutines.launch
 
 @Composable
 fun PlannerRoute(planner: PlannerViewModel) {
+    val settings by planner.settings.collectAsStateWithLifecycle()
+    val preferences = settings ?: return
+    val base = LocalContext.current
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    val localized =
+        remember(base, config, preferences.language) {
+            val translated = base.localized(preferences)
+            if (translated === base) base
+            else
+                object : android.content.ContextWrapper(base) {
+                    override fun getResources() = translated.resources
+                }
+        }
+    CompositionLocalProvider(
+        LocalContext provides localized,
+        androidx.compose.ui.platform.LocalConfiguration provides localized.resources.configuration,
+        LocalPlannerSettings provides preferences,
+    ) {
+        PlannerContent(planner)
+    }
+}
+
+@Composable
+private fun PlannerContent(planner: PlannerViewModel) {
     val state by planner.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val permission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
             refresh(context)
         }
-    LaunchedEffect(planner) {
+    LaunchedEffect(planner, context) {
         planner.effects.collect {
             when (it) {
                 PlannerEffect.Refresh -> refresh(context)
@@ -87,6 +113,10 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
     val plans = state.plans
     val now = state.now
     val today = now.toLocalDate()
+    var afternoon by
+        rememberSaveable(today.toEpochDay(), now.hour >= 12, labels.twelve) {
+            mutableStateOf(now.hour >= 12)
+        }
     val history = screen != Screen.Today
     val month = state.navigation.month ?: YearMonth.from(today)
     val date = (if (history) state.navigation.detail else state.navigation.selected) ?: today
@@ -120,7 +150,9 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
     ) {
-        if (screen == Screen.History) {
+        if (screen == Screen.Settings) {
+            SettingsScreen(Modifier.weight(1f)) { dispatch(PlannerAction.ChangeSettings(it)) }
+        } else if (screen == Screen.History) {
             HistoryMonth(
                 month,
                 now,
@@ -166,7 +198,7 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
                     state = listState,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    item { Donut(date, now, itemsToday, ::add) }
+                    item { Donut(date, now, itemsToday, afternoon, { afternoon = it }, ::add) }
                     item {
                         Row(
                             Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -190,7 +222,12 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
                             )
                             Spacer(Modifier.weight(1f))
                             IconButton({
-                                val a = now.hour * 60 + now.minute
+                                val a =
+                                    now.hour * 60 +
+                                        now.minute +
+                                        if (labels.twelve && afternoon != (now.hour >= 12))
+                                            (if (afternoon) NOON else -NOON)
+                                        else 0
                                 add(a, (a + 60) % DAY)
                             }) {
                                 Icon(Icons.Default.Add, stringResource(R.string.add_plan))
@@ -234,7 +271,10 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
                                         if (part.origin != date)
                                             stringResource(R.string.from_yesterday)
                                         else if (p.start > p.end && p.end > 0)
-                                            stringResource(R.string.until_tomorrow, clock(p.end))
+                                            stringResource(
+                                                R.string.until_tomorrow,
+                                                labels.time(p.end),
+                                            )
                                         else null,
                                     )
                                 if (note.isNotEmpty())
@@ -263,7 +303,12 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
                 }
             }
         }
-        PlannerTabs(history) { dispatch(PlannerAction.Tab(it)) }
+        PlannerTabs(screen) {
+            dispatch(
+                if (it == Screen.Settings) PlannerAction.Settings
+                else PlannerAction.Tab(it == Screen.History)
+            )
+        }
     }
 }
 
@@ -292,7 +337,7 @@ private fun EarlyCompletionDialog(draft: Draft, dismiss: () -> Unit, edit: () ->
                     stringResource(
                         R.string.early_start,
                         scheduleText().dateLabel(requireNotNull(draft.origin)),
-                        clock(draft.plan.start),
+                        scheduleText().time(draft.plan.start),
                     ),
                     fontFamily = appFont,
                     color = secondary,

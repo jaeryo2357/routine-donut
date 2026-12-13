@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.widget.Toast
 import dev.routinedonut.R
 import dev.routinedonut.RoutineApplication
+import dev.routinedonut.data.localized
 import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -38,19 +39,25 @@ class ReminderReceiver : BroadcastReceiver() {
             when (intent.action) {
                 COMPLETE -> repository.update { completeReminder(it, id, LocalDateTime.now()) }
                 SNOOZE -> {
+                    val settings = preferences.settings.first()
                     val plans = repository.plans.first()
                     val now = LocalDateTime.now()
-                    if (plans.activeReminder(id, now)?.canSnooze(now) == true) {
+                    if (plans.activeReminder(id, now)?.canSnooze(now, settings.snooze) == true) {
                         getSystemService(AlarmManager::class.java)
                             .setAndAllowWhileIdle(
                                 AlarmManager.ELAPSED_REALTIME_WAKEUP,
-                                SystemClock.elapsedRealtime() + 5 * 60_000L,
+                                SystemClock.elapsedRealtime() + settings.snooze * 60_000L,
                                 reminderIntent(this, id, REPLAY),
                             )
                         getSystemService(NotificationManager::class.java).cancel(id, REMINDER)
                     } else {
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(app, R.string.snooze_unavailable, Toast.LENGTH_SHORT)
+                            Toast.makeText(
+                                    app,
+                                    app.localized(settings)
+                                        .getString(R.string.snooze_unavailable, settings.snooze),
+                                    Toast.LENGTH_SHORT,
+                                )
                                 .show()
                         }
                     }

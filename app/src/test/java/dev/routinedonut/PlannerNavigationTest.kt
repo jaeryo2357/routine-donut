@@ -8,6 +8,14 @@ import org.junit.Test
 
 class PlannerNavigationTest {
     @Test
+    fun settingsIsATopLevelTab() {
+        val settings = PlannerNavigation(settings = true)
+        assertEquals(listOf(Screen.Today, Screen.Settings), settings.stack)
+        assertEquals(listOf(Screen.Today), settings.back().stack)
+        assertEquals(listOf(Screen.Today, Screen.History), settings.tab(true).stack)
+    }
+
+    @Test
     fun detailAcrossYearReturnsToJanuary() {
         val dec = LocalDate.of(2026, 12, 31)
         val detail = PlannerNavigation().tab(true).select(dec).select(dec.plusDays(1))

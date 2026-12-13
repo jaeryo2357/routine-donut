@@ -27,6 +27,7 @@ import dev.routinedonut.designsystem.component.*
 import dev.routinedonut.designsystem.theme.*
 import dev.routinedonut.domain.model.*
 import dev.routinedonut.presentation.scheduleText
+import dev.routinedonut.presentation.settings.Options
 import java.time.LocalDate
 
 data class Draft(val plan: Plan, val origin: LocalDate? = null)
@@ -82,7 +83,17 @@ private fun TimeField(end: Boolean, value: String, update: (String) -> Unit, mod
                 Text(label, color = if (focused) accent else secondary, fontSize = 13.sp)
                 Spacer(Modifier.height(5.dp))
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    if (value.isEmpty()) Text("00:00", style = style, color = secondary)
+                    if (value.isEmpty())
+                        Text(
+                            if (
+                                dev.routinedonut.presentation.settings.LocalPlannerSettings.current
+                                    .twelve
+                            )
+                                "12:00"
+                            else "00:00",
+                            style = style,
+                            color = secondary,
+                        )
                     inner()
                 }
             }
@@ -95,11 +106,12 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
     val labels = scheduleText()
     val nameLabel = stringResource(R.string.plan_name)
     val colorNames = stringArrayResource(R.array.plan_color_names)
+    val twelve = labels.twelve
     val p = draft.plan
     val date = draft.origin ?: p.first
     var name by remember { mutableStateOf(p.title) }
-    var start by remember { mutableStateOf(clock(p.start)) }
-    var end by remember { mutableStateOf(clock(p.end)) }
+    var start by remember { mutableStateOf(inputTime(p.start, twelve)) }
+    var end by remember { mutableStateOf(inputTime(p.end, twelve)) }
     var color by remember { mutableIntStateOf(p.color) }
     var days by remember { mutableStateOf(p.days) }
     var cadence by remember {
@@ -110,8 +122,10 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
     val editing = draft.origin != null
     val recurring = editing && p.days.isNotEmpty()
     var single by remember { mutableStateOf(recurring) }
-    val a = parseClock(start)
-    val b = parseClock(end)
+    var startPm by remember { mutableStateOf(p.start >= NOON) }
+    var endPm by remember { mutableStateOf(p.end >= NOON) }
+    val a = parseInputTime(start, twelve, startPm)
+    val b = parseInputTime(end, twelve, endPm)
     val schedule =
         remember(days, cadence, date, p) {
             p.copy(
@@ -213,13 +227,29 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                     .padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TimeField(false, start, { start = it }, Modifier.weight(1f))
+                val periods = listOf(stringResource(R.string.am), stringResource(R.string.pm))
+                Column(Modifier.weight(1f)) {
+                    if (twelve)
+                        Options(periods, if (startPm) 1 else 0, Modifier.fillMaxWidth()) {
+                            startPm = it == 1
+                        }
+                    TimeField(false, start, { start = it }, Modifier.fillMaxWidth())
+                }
                 Text("→", fontSize = 20.sp, color = secondary)
-                TimeField(true, end, { end = it }, Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    if (twelve)
+                        Options(periods, if (endPm) 1 else 0, Modifier.fillMaxWidth()) {
+                            endPm = it == 1
+                        }
+                    TimeField(true, end, { end = it }, Modifier.fillMaxWidth())
+                }
             }
             val message =
                 when {
-                    a == null || b == null -> stringResource(R.string.time_invalid)
+                    a == null || b == null ->
+                        stringResource(
+                            if (twelve) R.string.time_invalid_half else R.string.time_invalid
+                        )
                     a == b -> stringResource(R.string.time_equal)
                     b < a -> stringResource(R.string.time_overnight, labels.durationText(a, b))
                     else -> labels.durationText(a, b)
@@ -235,7 +265,11 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                     TextButton(
                         {
                             focus.clearFocus()
-                            if (a != null) end = clock((a + n) % DAY)
+                            if (a != null) {
+                                val target = (a + n) % DAY
+                                end = inputTime(target, twelve)
+                                endPm = target >= NOON
+                            }
                         },
                         enabled = a != null,
                     ) {

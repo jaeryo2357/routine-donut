@@ -1,0 +1,158 @@
+<resources>
+
+    <string name="app_name">ルーティンドーナツ</string>
+    <string name="widget_day_name">ルーティンドーナツ・一日の予定</string>
+    <string name="widget_ring_name">ルーティンドーナツ・ミニドーナツ</string>
+    <string name="today">今日</string>
+    <string name="history">記録</string>
+    <string name="close">閉じる</string>
+    <string name="cancel">キャンセル</string>
+    <string name="delete">削除</string>
+    <string name="discard">破棄</string>
+    <string name="complete">完了</string>
+    <string name="add_plan">予定を追加</string>
+    <string name="edit_plan">予定を編集</string>
+    <string name="delete_plan">予定を削除</string>
+    <string name="new_plan">新しい予定</string>
+    <string name="save_changes">変更を保存</string>
+    <string name="today_plans">今日の予定</string>
+    <string name="plans">予定</string>
+    <string name="free_time">空き時間</string>
+    <string name="done_count">%1$d件完了</string>
+    <string name="next_at">次は%1$s</string>
+
+    <string name="home_save_error">保存できませんでした。もう一度お試しください。</string>
+    <string name="home_retry">予定を読み込めませんでした。再試行</string>
+    <string name="previous_day">前日</string>
+    <string name="next_day">翌日</string>
+    <string name="back_to_calendar">カレンダーに戻る</string>
+    <string name="home_progress">%1$d / %2$d件完了</string>
+    <string name="home_empty">ドーナツを長押しして時計回りにドラッグするか、\n＋で時刻を入力できます。</string>
+    <string name="in_progress">進行中</string>
+    <string name="from_yesterday">前日から</string>
+    <string name="until_tomorrow">翌日%1$sまで</string>
+    <string name="early_title">開始時刻になると完了にできます。</string>
+    <string name="early_start">%1$s %2$s開始</string>
+    <string name="early_edit">予定を編集しますか？</string>
+    <string name="donut_description">24時間の予定。長押しして時計回りにドラッグすると予定を追加できます。</string>
+    <string name="minutes_remaining">残り%1$d分</string>
+    <string name="plan_count">予定%1$d件</string>
+    <string name="empty_schedule">予定なし</string>
+    <string name="schedule_range">%1$sから%2$sまで</string>
+    <string name="completion_label">予定の完了</string>
+    <string name="early_action">完了できる時刻を確認</string>
+    <string name="completion_description">%1$sを完了</string>
+    <string name="early_description">%1$sは開始前です</string>
+
+    <string name="date_short">M月d日(E)</string>
+    <string name="date_full">yyyy年M月d日(E)</string>
+    <string name="date_day">M月d日 EEEE</string>
+    <string name="date_preview">M/d(E)</string>
+    <string name="weekdays_monday">月|火|水|木|金|土|日</string>
+    <string name="weekdays_sunday">日|月|火|水|木|金|土</string>
+    <string name="weekday_description">%1$s曜日</string>
+    <string name="duration_hours">%1$d時間</string>
+    <string name="duration_minutes">%1$d分</string>
+    <string name="duration_both">%1$d時間%2$d分</string>
+    <string name="repeat_title">繰り返し</string>
+    <string name="repeat_once">1回</string>
+    <string name="repeat_weekly">毎週</string>
+    <string name="repeat_biweekly">隔週</string>
+    <string name="repeat_daily">毎日</string>
+    <string name="repeat_all_days">月〜日</string>
+    <string name="repeat_weekdays">平日</string>
+    <string name="repeat_weekend">週末</string>
+    <string name="weekly_days">毎週 %1$s</string>
+    <string name="biweekly_days">隔週 %1$s</string>
+    <string name="repeat_choose_days">繰り返す曜日を選んでください。</string>
+    <string name="repeat_preview">予定日　%1$s</string>
+    <string name="repeat_warning">すべての予定を編集すると過去の予定にも反映されます。</string>
+
+    <string name="start_label">開始</string>
+    <string name="end_label">終了</string>
+    <string name="time_description">%1$s時刻</string>
+    <string name="plan_name">予定名</string>
+    <string name="time_invalid">0930のように入力してください。</string>
+    <string name="time_equal">開始時刻と終了時刻を別々に設定してください。</string>
+    <string name="time_overnight">翌日終了・%1$s</string>
+    <string name="plan_color">予定の色</string>
+    <string name="edit_scope">変更範囲</string>
+    <string name="scope_single">この日のみ</string>
+    <string name="scope_all">すべての予定</string>
+    <string name="discard_title">変更を破棄しますか？</string>
+    <string name="delete_single">この日の予定のみ削除しますか？</string>
+    <string name="delete_series">繰り返し予定をすべて削除しますか？</string>
+    <string name="delete_title">予定を削除しますか？</string>
+    <string name="discard_message">変更は保存されません。</string>
+    <string name="delete_warning">過去の完了記録も削除されます。</string>
+    <string-array name="plan_color_names">
+        <item>紫</item>
+        <item>ピンク</item>
+        <item>ミント</item>
+        <item>アプリコット</item>
+        <item>水色</item>
+        <item>黄色</item>
+    </string-array>
+
+    <string name="previous_month">前月</string>
+    <string name="next_month">翌月</string>
+    <string name="month_title">%1$d年%2$d月</string>
+    <string name="upcoming_plans">今後の予定</string>
+    <string name="completion_rate">達成率</string>
+    <string name="upcoming_count">%1$d件</string>
+    <string name="completion_percent">%1$d%%</string>
+    <string name="history_select">日付をタップして予定を確認・追加できます。</string>
+    <string name="history_empty">開始した予定はまだありません。</string>
+    <string name="history_progress">%1$d件中%2$d件完了</string>
+    <string name="history_guide">日付の円はその日の達成率です。\n開始前の予定は含みません。</string>
+    <string name="today_date">今日 %1$s</string>
+    <string name="day_upcoming">今後の予定%1$d件</string>
+    <string name="day_empty">予定なし</string>
+    <string name="day_not_started">開始した予定なし</string>
+    <string name="day_progress">%1$d件中%2$d件完了</string>
+
+    <string name="widget_finished">すべて完了</string>
+    <string name="widget_day">今日の予定</string>
+    <string name="widget_unfinished">未完了%1$d件</string>
+    <string name="widget_until">%1$sまで</string>
+    <string name="widget_remaining">残り%1$s</string>
+    <string name="widget_progress">%1$d/%2$d件完了</string>
+    <string name="widget_before">%1$sは開始前</string>
+    <string name="widget_undo">%1$sの完了を取り消す</string>
+
+    <string name="notification_channel">予定開始の通知</string>
+    <string name="notification_complete">完了にする</string>
+    <string name="notification_snooze">%1$d分後に再通知</string>
+    <string name="snooze_unavailable">終了まで%1$d分以上の余裕が必要です。</string>
+    <string name="notification_time">%1$s – %2$s・%3$s</string>
+    <string name="notification_overnight">%1$s – 翌日%2$s・%3$s</string>
+    <string name="prompt_snoozed">再通知です。そろそろ始めませんか？</string>
+    <string name="prompt_first">今日最初の予定です。気軽に始めましょう。</string>
+    <string name="prompt_last">今日最後の予定です。あと少しですね！</string>
+    <string name="prompt_previous">前の予定も完了しましたね。次も始めましょう。</string>
+    <string name="prompt_start">始める時間です！</string>
+    <string name="prompt_ready">そろそろ始めませんか？</string>
+    <string name="prompt_go">準備はできましたか？</string>
+
+    <string name="settings">設定</string>
+    <string name="display_section">表示</string>
+    <string name="time_format">時間割と時刻表示</string>
+    <string name="full_day">24時間</string>
+    <string name="half_day">12時間</string>
+    <string name="language">言語</string>
+    <string name="system_language">システム設定</string>
+    <string name="korean">한국어</string>
+    <string name="english">English</string>
+    <string name="japanese">日本語</string>
+    <string name="alert_section">通知</string>
+    <string name="allow_alerts">端末設定で通知を許可</string>
+    <string name="snooze_interval">再通知の間隔</string>
+    <string name="about_section">アプリ情報</string>
+    <string name="version">バージョン</string>
+    <string name="licenses">オープンソースライセンス</string>
+    <string name="am">午前</string>
+    <string name="pm">午後</string>
+    <string name="period_time">%1$s%2$s</string>
+    <string name="half_description">%1$sの予定。左右にスワイプして午前・午後を切り替え、長押しして予定を追加します。</string>
+    <string name="time_invalid_half">1〜12時で入力し、午前または午後を選んでください。</string>
+</resources>

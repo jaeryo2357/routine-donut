@@ -4,23 +4,43 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalResources
 import dev.routinedonut.R
+import dev.routinedonut.domain.model.*
 import dev.routinedonut.domain.model.DAY
 import dev.routinedonut.domain.model.Plan
+import dev.routinedonut.presentation.settings.LocalPlannerSettings
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-@Composable internal fun scheduleText() = ScheduleText(LocalResources.current::getString)
+@Composable
+internal fun scheduleText(): ScheduleText {
+    val res = LocalResources.current
+    return ScheduleText(
+        LocalPlannerSettings.current.twelve,
+        res.configuration.locales[0],
+        res::getString,
+    )
+}
 
 // Shared by Compose, notifications and RemoteViews. The schedule model stays resource independent.
-internal class ScheduleText(private val lookup: (Int) -> String) {
+internal class ScheduleText(
+    val twelve: Boolean = false,
+    val locale: Locale = Locale.KOREAN,
+    private val lookup: (Int) -> String,
+) {
+    fun time(minute: Int): String {
+        if (!twelve) return clock(minute)
+        val period = lookup(if (minute.mod(DAY) < NOON) R.string.am else R.string.pm)
+        return invoke(R.string.period_time, period, inputTime(minute, true))
+    }
+
     operator fun invoke(@StringRes id: Int, vararg args: Any): String {
         val template = lookup(id)
-        return if (args.isEmpty()) template else template.format(Locale.KOREAN, *args)
+        return if (args.isEmpty()) template else template.format(locale, *args)
     }
 
     fun dateLabel(date: LocalDate, @StringRes pattern: Int = R.string.date_short): String =
-        date.format(DateTimeFormatter.ofPattern(lookup(pattern), Locale.KOREAN))
+        date.format(DateTimeFormatter.ofPattern(lookup(pattern), locale))
 
     fun dayTitle(date: LocalDate, today: LocalDate, history: Boolean): String {
         if (!history && date == today) return lookup(R.string.today)
@@ -49,6 +69,7 @@ internal class ScheduleText(private val lookup: (Int) -> String) {
                 setOf(6, 7) -> lookup(R.string.repeat_weekend)
                 else ->
                     lookup(R.string.weekdays_monday)
+                        .split("|")
                         .filterIndexed { i, _ -> i + 1 in plan.days }
                         .toList()
                         .joinToString("·")

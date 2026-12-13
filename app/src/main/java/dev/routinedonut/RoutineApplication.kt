@@ -10,6 +10,7 @@ import kotlinx.coroutines.*
 @HiltAndroidApp
 class RoutineApplication : Application() {
     @Inject lateinit var repository: PlanRepository
+    @Inject lateinit var preferences: dev.routinedonut.data.PlannerPreferences
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     internal fun refreshPlanner(

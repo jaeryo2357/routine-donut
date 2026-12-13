@@ -27,6 +27,7 @@ android {
 kotlin { jvmToolchain(17) }
 
 dependencies {
+    implementation(libs.datastore)
     implementation(libs.navigation)
     implementation(libs.lifecycle)
     implementation(libs.viewmodel)

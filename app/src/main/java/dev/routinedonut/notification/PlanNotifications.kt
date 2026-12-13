@@ -21,6 +21,7 @@ internal fun notifyStarts(
     alarmTime: Long,
     replay: String?,
     open: PendingIntent,
+    settings: dev.routinedonut.data.PlannerSettings,
 ) {
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.createNotificationChannel(
@@ -30,6 +31,12 @@ internal fun notifyStarts(
             NotificationManager.IMPORTANCE_DEFAULT,
         )
     )
+    if (!settings.notifications) {
+        manager.activeNotifications
+            .filter { it.id == REMINDER && it.tag?.startsWith("plan/") == true }
+            .forEach { manager.cancel(it.tag, it.id) }
+        return
+    }
     if (
         Build.VERSION.SDK_INT >= 33 &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
@@ -46,7 +53,12 @@ internal fun notifyStarts(
     }
     if (alarmTime == 0L && replay == null) return
 
-    val labels = ScheduleText(context::getString)
+    val labels =
+        ScheduleText(
+            settings.twelve,
+            context.resources.configuration.locales[0],
+            context::getString,
+        )
     val zone = ZoneId.systemDefault()
     val now = LocalDateTime.now(zone)
     fun millis(time: LocalDateTime) = time.atZone(zone).toInstant().toEpochMilli()
@@ -79,8 +91,10 @@ internal fun notifyStarts(
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .addAction(action(context.getString(R.string.notification_complete), COMPLETE))
-        if (piece.canSnooze(now)) {
-            notification.addAction(action(context.getString(R.string.notification_snooze), SNOOZE))
+        if (piece.canSnooze(now, settings.snooze)) {
+            notification.addAction(
+                action(context.getString(R.string.notification_snooze, settings.snooze), SNOOZE)
+            )
         }
         manager.notify(piece.reminderId, REMINDER, notification.build())
     }

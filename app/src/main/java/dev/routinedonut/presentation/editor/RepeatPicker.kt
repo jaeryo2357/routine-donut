@@ -19,7 +19,6 @@ import dev.routinedonut.designsystem.theme.*
 import dev.routinedonut.domain.model.*
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun RepeatPicker(
@@ -32,6 +31,7 @@ fun RepeatPicker(
     onDays: (Set<Int>) -> Unit,
 ) {
     val days = plan.days
+    val locale = dev.routinedonut.presentation.scheduleText().locale
     val pattern = stringResource(R.string.date_preview)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -75,7 +75,7 @@ fun RepeatPicker(
     if (cadence == 0) return
     Spacer(Modifier.height(10.dp))
     Row(Modifier.fillMaxWidth()) {
-        stringResource(R.string.weekdays_monday).forEachIndexed { index, ch ->
+        stringResource(R.string.weekdays_monday).split("|").forEachIndexed { index, ch ->
             val description = stringResource(R.string.weekday_description, ch)
             val day = index + 1
             val on = day in days
@@ -112,8 +112,8 @@ fun RepeatPicker(
         Text(stringResource(R.string.repeat_choose_days), color = accent, fontSize = 14.sp)
     } else {
         val preview =
-            remember(plan, date, pattern) {
-                val shortDate = DateTimeFormatter.ofPattern(pattern, Locale.KOREAN)
+            remember(plan, date, pattern, locale) {
+                val shortDate = DateTimeFormatter.ofPattern(pattern, locale)
                 plan.occurrencesFrom(date).take(3).joinToString("  ·  ") { it.format(shortDate) }
             }
         Text(stringResource(R.string.repeat_preview, preview), fontSize = 14.sp, color = secondary)

@@ -6,6 +6,7 @@ import androidx.compose.foundation.selection.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -18,25 +19,30 @@ import dev.routinedonut.R
 import dev.routinedonut.designsystem.component.*
 import dev.routinedonut.designsystem.theme.*
 import dev.routinedonut.domain.model.*
+import dev.routinedonut.presentation.navigation.Screen
 import dev.routinedonut.presentation.scheduleText
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
 
 @Composable
-fun PlannerTabs(history: Boolean, onTab: (Boolean) -> Unit) {
+fun PlannerTabs(screen: Screen, onTab: (Screen) -> Unit) {
     HorizontalDivider(color = ink.copy(alpha = .08f))
     Row(Modifier.fillMaxWidth().selectableGroup()) {
-        listOf(false, true).forEach { record ->
-            val current = history == record
+        listOf(Screen.Today, Screen.History, Screen.Settings).forEach { tab ->
+            val record = tab == Screen.History
+            val current = screen == tab || (record && screen == Screen.Detail)
             val tint = if (current) accent else secondary
             Column(
                 Modifier.weight(1f)
-                    .selectable(current, role = Role.Tab) { onTab(record) }
+                    .selectable(current, role = Role.Tab) { onTab(tab) }
                     .padding(vertical = 9.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (record) Icon(Icons.Default.DateRange, null, Modifier.size(23.dp), tint = tint)
+                if (tab == Screen.Settings)
+                    Icon(Icons.Default.Settings, null, Modifier.size(23.dp), tint = tint)
+                else if (record)
+                    Icon(Icons.Default.DateRange, null, Modifier.size(23.dp), tint = tint)
                 else
                     Canvas(Modifier.size(23.dp)) {
                         drawArc(
@@ -59,7 +65,8 @@ fun PlannerTabs(history: Boolean, onTab: (Boolean) -> Unit) {
                         )
                     }
                 Text(
-                    if (record) stringResource(R.string.history)
+                    if (tab == Screen.Settings) stringResource(R.string.settings)
+                    else if (record) stringResource(R.string.history)
                     else stringResource(R.string.today),
                     fontWeight = if (current) semi else null,
                     color = tint,
@@ -131,7 +138,7 @@ fun HistoryMonth(
             )
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-            stringResource(R.string.weekdays_sunday).forEach { day ->
+            stringResource(R.string.weekdays_sunday).split("|").forEach { day ->
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     Text(day.toString(), fontSize = 13.sp, color = secondary)
                 }

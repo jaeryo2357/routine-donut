@@ -3,6 +3,7 @@ package dev.routinedonut.widget
 import android.app.PendingIntent
 import android.content.*
 import dev.routinedonut.*
+import dev.routinedonut.data.localized
 import dev.routinedonut.domain.model.*
 import dev.routinedonut.notification.*
 import java.time.*
@@ -17,7 +18,8 @@ private val refreshLock = Mutex()
 
 internal suspend fun RoutineApplication.syncPlanner(alarmTime: Long, replay: String?) =
     refreshLock.withLock {
-        val context = this
+        val settings = preferences.settings.first()
+        val context = localized(settings)
         val plans = repository.plans.first()
         val now = LocalDateTime.now()
         val date = now.toLocalDate()
@@ -30,8 +32,11 @@ internal suspend fun RoutineApplication.syncPlanner(alarmTime: Long, replay: Str
                 Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-        val hasWidgets = renderWidgets(context, WidgetState(day, now), open)
+        val hasWidgets = renderWidgets(context, WidgetState(day, now), open, settings.twelve)
 
-        scheduleBoundary(context, nextBoundary(plans, day, now, hasWidgets))
-        notifyStarts(context, plans, active, alarmTime, replay, open)
+        scheduleBoundary(
+            context,
+            nextBoundary(plans, day, now, hasWidgets, settings.twelve, settings.notifications),
+        )
+        notifyStarts(context, plans, active, alarmTime, replay, open, settings)
     }
