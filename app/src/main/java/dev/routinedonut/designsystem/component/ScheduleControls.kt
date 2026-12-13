@@ -3,6 +3,7 @@ package dev.routinedonut.designsystem.component
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -48,8 +49,8 @@ fun CompletionRing(
     title: String,
     tone: Color,
     checked: Boolean,
-    enabled: Boolean,
-    onToggle: () -> Unit,
+    started: Boolean,
+    onClick: () -> Unit,
 ) {
     val progress by
         animateFloatAsState(
@@ -57,21 +58,26 @@ fun CompletionRing(
             animationSpec = tween(160),
             label = "일정 완료",
         )
+    val action =
+        if (started) {
+            Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = { onClick() })
+        } else {
+            Modifier.clickable(
+                role = Role.Button,
+                onClickLabel = "시작 전 완료 안내 보기",
+                onClick = onClick,
+            )
+        }
     Box(
         Modifier.size(48.dp)
             .clip(CircleShape)
-            .semantics { contentDescription = "$title 완료" }
-            .toggleable(
-                checked,
-                enabled = enabled,
-                role = Role.Checkbox,
-                onValueChange = { onToggle() },
-            ),
+            .semantics { contentDescription = if (started) "$title 완료" else "$title 완료, 시작 전" }
+            .then(action),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(26.dp)) {
             val radius = size.minDimension / 2
-            val edge = if (enabled) Color(0xFF95857C) else Color(0xFFD5CBC4)
+            val edge = if (started) Color(0xFF95857C) else Color(0xFFD5CBC4)
             val stroke = 1.8.dp.toPx()
             drawCircle(lerp(edge, tone, progress), radius - stroke / 2, style = Stroke(stroke))
             if (progress > 0f) {

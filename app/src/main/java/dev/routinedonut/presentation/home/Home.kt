@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -24,6 +25,7 @@ import dev.routinedonut.designsystem.theme.*
 import dev.routinedonut.domain.model.*
 import dev.routinedonut.presentation.editor.*
 import dev.routinedonut.presentation.history.*
+import dev.routinedonut.presentation.label
 import dev.routinedonut.presentation.navigation.*
 import dev.routinedonut.widget.refresh
 import java.time.*
@@ -92,6 +94,22 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
         dispatch(PlannerAction.Edit(Draft(Plan("", date, a, b, plans.size % colors.size))))
     }
     val itemsToday = remember(plans, date) { pieces(plans, date) }
+    var pendingKey by rememberSaveable(date.toEpochDay()) { mutableStateOf<String?>(null) }
+    pendingKey?.let { key ->
+        val draft = itemsToday.find { it.key == key }?.earlyEditDraft(now)
+        if (draft == null) {
+            LaunchedEffect(key) { pendingKey = null }
+        } else {
+            EarlyCompletionDialog(
+                draft = draft,
+                dismiss = { pendingKey = null },
+                edit = {
+                    pendingKey = null
+                    dispatch(PlannerAction.Edit(draft))
+                },
+            )
+        }
+    }
     val listState = key(date) { rememberLazyListState() }
     Column(
         Modifier.safeDrawingPadding()
@@ -217,8 +235,14 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
                                 title = p.title,
                                 tone = colors[p.color],
                                 checked = part.done,
-                                onToggle = { dispatch(PlannerAction.Toggle(part)) },
-                                enabled = now >= p.at(part.origin),
+                                started = now >= p.at(part.origin),
+                                onClick = {
+                                    if (part.earlyEditDraft(LocalDateTime.now()) != null) {
+                                        pendingKey = part.key
+                                    } else {
+                                        dispatch(PlannerAction.Toggle(part))
+                                    }
+                                },
                             )
                         }
                     }
@@ -234,4 +258,49 @@ internal fun dayTitle(date: LocalDate, today: LocalDate, history: Boolean): Stri
     if (!history && date == today) return "오늘"
     val pattern = if (history) "yyyy년 M월 d일 (E)" else "M월 d일 EEEE"
     return date.format(DateTimeFormatter.ofPattern(pattern, Locale.KOREAN))
+}
+
+internal fun Piece.earlyEditDraft(now: LocalDateTime): Draft? =
+    if (now < plan.at(origin)) Draft(plan, origin) else null
+
+@Composable
+private fun EarlyCompletionDialog(draft: Draft, dismiss: () -> Unit, edit: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = dismiss,
+        containerColor = paper,
+        title = {
+            Text(
+                "일정이 시작해야 완료할 수 있어요!",
+                fontFamily = appFont,
+                fontWeight = semi,
+                fontSize = 18.sp,
+                lineHeight = 25.sp,
+                color = ink,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(draft.plan.title, fontFamily = appFont, fontWeight = semi, color = ink)
+                Text(
+                    "${requireNotNull(draft.origin).label()} ${clock(draft.plan.start)} 시작",
+                    fontFamily = appFont,
+                    color = secondary,
+                )
+                Text(
+                    "일정을 수정할까요?",
+                    modifier = Modifier.padding(top = 8.dp),
+                    fontFamily = appFont,
+                    color = ink,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = dismiss) { Text("닫기", fontFamily = appFont, color = secondary) }
+        },
+        confirmButton = {
+            TextButton(onClick = edit) {
+                Text("일정 수정", fontFamily = appFont, fontWeight = semi, color = accent)
+            }
+        },
+    )
 }
