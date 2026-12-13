@@ -1,5 +1,8 @@
 package dev.routinedonut
 
+import dev.routinedonut.domain.model.*
+import dev.routinedonut.domain.usecase.editPlan
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -114,24 +117,7 @@ fun Home(store: Store) {
     }
     draft?.let { d ->
         Editor(d, { draft = null }) { changed, single ->
-            val current = plans.firstOrNull { it.id == d.plan.id } ?: d.plan
-            val remaining = plans.filterNot { it.id == d.plan.id }
-            if (single) {
-                val origin = d.origin!!
-                val old = current.copy(except = current.except + origin)
-                val replacement =
-                    changed?.let {
-                        Plan(
-                            it.title,
-                            origin,
-                            it.start,
-                            it.end,
-                            it.color,
-                            completed = current.completed.filter { day -> day == origin }.toSet(),
-                        )
-                    }
-                update(remaining + old + listOfNotNull(replacement))
-            } else update(remaining + listOfNotNull(changed?.copy(completed = current.completed)))
+            update(editPlan(plans, d.plan.id, changed, if (single) d.origin else null))
             draft = null
         }
         return

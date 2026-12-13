@@ -1,5 +1,7 @@
 package dev.routinedonut
 
+import dev.routinedonut.domain.model.*
+
 import java.time.LocalDate
 import org.junit.Assert.*
 import org.junit.Test
