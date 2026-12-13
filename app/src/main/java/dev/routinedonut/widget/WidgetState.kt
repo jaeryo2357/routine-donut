@@ -1,7 +1,6 @@
-package dev.routinedonut
+package dev.routinedonut.widget
 
 import dev.routinedonut.domain.model.*
-
 import java.time.LocalDateTime
 
 class WidgetState(val day: List<Piece>, val now: LocalDateTime) {

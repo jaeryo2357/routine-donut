@@ -1,4 +1,4 @@
-package dev.routinedonut
+package dev.routinedonut.widget
 
 import android.graphics.*
 import androidx.compose.ui.graphics.toArgb
