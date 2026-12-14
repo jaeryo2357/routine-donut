@@ -114,6 +114,7 @@ private fun PlannerContent(planner: PlannerViewModel) {
                     if (screen == Screen.Editor) {
                         Editor(
                             checkNotNull(editorDraft),
+                            state.saving,
                             { planner.onAction(PlannerAction.Edit(null)) },
                         ) { changed, single ->
                             planner.onAction(PlannerAction.Save(changed, single))

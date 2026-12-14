@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -27,6 +28,8 @@ fun RepeatPicker(
     recurring: Boolean,
     cadence: Int,
     tone: Color,
+    daysFocus: FocusRequester,
+    showError: Boolean,
     onCadence: (Int) -> Unit,
     onDays: (Set<Int>) -> Unit,
 ) {
@@ -74,7 +77,7 @@ fun RepeatPicker(
     }
     if (cadence == 0) return
     Spacer(Modifier.height(10.dp))
-    Row(Modifier.fillMaxWidth()) {
+    Row(Modifier.fillMaxWidth().focusRequester(daysFocus).focusable()) {
         stringResource(R.string.weekdays_monday).split("|").forEachIndexed { index, ch ->
             val description = stringResource(R.string.weekday_description, ch)
             val day = index + 1
@@ -109,7 +112,7 @@ fun RepeatPicker(
     }
     Spacer(Modifier.height(14.dp))
     if (days.isEmpty()) {
-        Text(stringResource(R.string.repeat_choose_days), color = accent, fontSize = 14.sp)
+        if (showError) EditorError(stringResource(R.string.repeat_choose_days))
     } else {
         val preview =
             remember(plan, date, pattern, locale) {

@@ -3,6 +3,7 @@ package dev.routinedonut.presentation.editor
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.*
 import androidx.compose.material.icons.Icons
@@ -33,7 +34,13 @@ import java.time.LocalDate
 data class Draft(val plan: Plan, val origin: LocalDate? = null)
 
 @Composable
-private fun TimeField(end: Boolean, value: String, update: (String) -> Unit, modifier: Modifier) {
+private fun TimeField(
+    end: Boolean,
+    value: String,
+    update: (String) -> Unit,
+    modifier: Modifier,
+    invalid: Boolean,
+) {
     val focus = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
     var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
@@ -80,7 +87,7 @@ private fun TimeField(end: Boolean, value: String, update: (String) -> Unit, mod
                     .padding(vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(label, color = if (focused) accent else secondary, fontSize = 13.sp)
+                Text(label, color = if (invalid) errorColor else if (focused) accent else secondary, fontSize = 13.sp)
                 Spacer(Modifier.height(5.dp))
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     if (value.isEmpty())
@@ -102,7 +109,20 @@ private fun TimeField(end: Boolean, value: String, update: (String) -> Unit, mod
 }
 
 @Composable
-fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
+internal fun EditorError(message: String, modifier: Modifier = Modifier) {
+    Text(
+        message,
+        modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        fontSize = 12.sp,
+        lineHeight = 17.sp,
+        color = errorColor,
+    )
+}
+
+private val errorColor = Color(0xFFB44740)
+
+@Composable
+fun Editor(draft: Draft, saving: Boolean, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
     val labels = scheduleText()
     val nameLabel = stringResource(R.string.plan_name)
     val colorNames = stringArrayResource(R.array.plan_color_names)
@@ -120,7 +140,8 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
     var delete by remember { mutableStateOf(false) }
     var discard by remember { mutableStateOf(false) }
     val editing = draft.origin != null
-    val nameFocus = remember { FocusRequester() }
+    val targets = remember { EditorField.entries.associateWith { FocusRequester() } }
+    val nameFocus = targets.getValue(EditorField.Name)
     LaunchedEffect(editing) {
         if (!editing) nameFocus.requestFocus()
     }
@@ -138,14 +159,29 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                 anchor = if (cadence == 2 && !p.everyOtherWeek) date else p.anchor,
             )
         }
-    val valid =
-        a != null &&
-            b != null &&
-            a != b &&
-            name.isNotBlank() &&
-            (single || cadence == 0 || days.isNotEmpty())
+    val errors = validateEditor(name, a, b, !single && cadence != 0, days)
     val tone = colors[color]
     val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val scroll = rememberScrollState()
+    val timeError = remember { BringIntoViewRequester() }
+    var attempts by remember { mutableIntStateOf(0) }
+    val showErrors = attempts > 0
+
+    // A correction should clear the message without moving focus to another field.
+    LaunchedEffect(attempts) {
+        if (!showErrors) return@LaunchedEffect
+        val field = errors.first ?: return@LaunchedEffect
+        if (field == EditorField.Days) focus.clearFocus()
+        targets.getValue(field).requestFocus()
+        if (field != EditorField.Days) keyboard?.show()
+        withFrameNanos { }
+        when (field) {
+            EditorField.Name -> scroll.animateScrollTo(0)
+            EditorField.Start, EditorField.End -> timeError.bringIntoView()
+            EditorField.Days -> scroll.animateScrollTo(scroll.maxValue)
+        }
+    }
     fun exit() {
         if (
             name != p.title ||
@@ -181,7 +217,7 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                 }
         }
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 3.dp)
+            Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 3.dp)
         ) {
             Spacer(Modifier.height(18.dp))
             Text(labels.dateLabel(date), fontSize = 14.sp, color = secondary)
@@ -216,7 +252,7 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                         Box(contentAlignment = Alignment.CenterStart) {
                             if (name.isEmpty())
                                 Text(
-                                    nameLabel,
+                                    stringResource(R.string.plan_name_hint),
                                     fontSize = 24.sp,
                                     fontWeight = semi,
                                     color = secondary,
@@ -226,6 +262,8 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                     },
                 )
             }
+            if (showErrors && errors.missingName)
+                EditorError(stringResource(R.string.plan_name_required), Modifier.padding(start = 38.dp))
             Row(
                 Modifier.fillMaxWidth()
                     .background(tone.copy(alpha = .28f), RoundedCornerShape(22.dp))
@@ -238,7 +276,13 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                         Options(periods, if (startPm) 1 else 0, Modifier.fillMaxWidth()) {
                             startPm = it == 1
                         }
-                    TimeField(false, start, { start = it }, Modifier.fillMaxWidth())
+                    TimeField(
+                        false,
+                        start,
+                        { start = it },
+                        Modifier.fillMaxWidth().focusRequester(targets.getValue(EditorField.Start)),
+                        invalid = showErrors && errors.invalidStart,
+                    )
                 }
                 Text("→", fontSize = 20.sp, color = secondary)
                 Column(Modifier.weight(1f)) {
@@ -246,25 +290,38 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                         Options(periods, if (endPm) 1 else 0, Modifier.fillMaxWidth()) {
                             endPm = it == 1
                         }
-                    TimeField(true, end, { end = it }, Modifier.fillMaxWidth())
+                    TimeField(
+                        true,
+                        end,
+                        { end = it },
+                        Modifier.fillMaxWidth().focusRequester(targets.getValue(EditorField.End)),
+                        invalid = showErrors && (errors.invalidEnd || errors.equalTimes),
+                    )
                 }
             }
-            val message =
-                when {
-                    a == null || b == null ->
-                        stringResource(
-                            if (twelve) R.string.time_invalid_half else R.string.time_invalid
-                        )
-                    a == b -> stringResource(R.string.time_equal)
-                    b < a -> stringResource(R.string.time_overnight, labels.durationText(a, b))
-                    else -> labels.durationText(a, b)
-                }
-            Text(
-                message,
-                Modifier.padding(top = 10.dp).align(Alignment.CenterHorizontally),
-                fontSize = 14.sp,
-                color = if (a == null || b == null || a == b) Color(0xFFA23131) else secondary,
-            )
+            val timeCaption = Modifier.padding(top = 10.dp).align(Alignment.CenterHorizontally)
+            if (a != null && b != null && a != b) {
+                val duration = labels.durationText(a, b)
+                Text(
+                    if (b < a) stringResource(R.string.time_overnight, duration) else duration,
+                    timeCaption,
+                    fontSize = 14.sp,
+                    color = secondary,
+                )
+            } else if (showErrors) {
+                EditorError(
+                    stringResource(
+                        when {
+                            errors.equalTimes -> R.string.time_equal
+                            twelve -> R.string.time_invalid_half
+                            else -> R.string.time_invalid
+                        }
+                    ),
+                    timeCaption.bringIntoViewRequester(timeError),
+                )
+            } else {
+                Spacer(Modifier.height(30.dp))
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 listOf(15, 30, 60, 90).forEach { n ->
                     TextButton(
@@ -346,6 +403,8 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                     recurring,
                     cadence,
                     tone,
+                    daysFocus = targets.getValue(EditorField.Days),
+                    showError = showErrors && errors.missingDays,
                     onCadence = { value ->
                         focus.clearFocus()
                         if (value != 0 && days.isEmpty()) days = setOf(date.dayOfWeek.value)
@@ -359,9 +418,13 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
         PrimaryAction(
             if (editing) stringResource(R.string.save_changes)
             else stringResource(R.string.add_plan),
-            valid,
+            enabled = !saving,
         ) {
-            save(schedule.copy(title = name.trim(), start = a!!, end = b!!, color = color), single)
+            if (errors.first == null && a != null && b != null) {
+                save(schedule.copy(title = name.trim(), start = a, end = b, color = color), single)
+            } else {
+                attempts++
+            }
         }
     }
     if (discard || delete)
