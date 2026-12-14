@@ -34,7 +34,7 @@
     <string name="early_title">You can mark this done once it starts.</string>
     <string name="early_start">Starts %1$s at %2$s</string>
     <string name="early_edit">Would you like to edit the plan?</string>
-    <string name="donut_description">24-hour schedule. Swipe to change days. Hold and drag clockwise to add a plan.</string>
+    <string name="donut_description">24-hour schedule. Tap a colored segment to edit a plan. Swipe to change days. Hold and drag clockwise to add a plan.</string>
     <string name="minutes_remaining">%1$d min left</string>
     <string name="plan_count">Plans · %1$d</string>
     <string name="empty_schedule">No plans</string>
@@ -153,6 +153,6 @@
     <string name="am">AM</string>
     <string name="pm">PM</string>
     <string name="period_time">%2$s %1$s</string>
-    <string name="half_description">%1$s schedule. Swipe to change days. Hold and drag clockwise to add a plan.</string>
+    <string name="half_description">%1$s schedule. Tap a colored segment to edit a plan. Swipe to change days. Hold and drag clockwise to add a plan.</string>
     <string name="time_invalid_half">Enter an hour from 1 to 12 and choose AM or PM.</string>
 </resources>

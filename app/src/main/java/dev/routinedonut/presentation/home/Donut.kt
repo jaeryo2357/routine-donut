@@ -1,7 +1,10 @@
 package dev.routinedonut.presentation.home
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -37,6 +40,7 @@ fun Donut(
     pm: Boolean,
     select: (Boolean) -> Unit,
     create: (Int, Int) -> Unit,
+    edit: (Piece) -> Unit,
 ) {
     val labels = scheduleText()
     val dial = Dial.current(labels.twelve, pm)
@@ -45,12 +49,12 @@ fun Donut(
     val today = date == now.toLocalDate() && (now.hour * 60 + now.minute) in dial
     val minute = now.hour * 60 + now.minute
     val active = entries.filter { today && it.active(now) }
-    val lanes = (entries.maxOfOrNull { it.lane } ?: 0) + 1
     var selection by remember(date, dial) { mutableStateOf<Pair<Int, Int>?>(null) }
     val periods = listOf(stringResource(R.string.am), stringResource(R.string.pm))
     val description =
         if (labels.twelve) stringResource(R.string.half_description, periods[if (pm) 1 else 0])
         else stringResource(R.string.donut_description)
+    val onEdit by rememberUpdatedState(edit)
     val onCreate by rememberUpdatedState(create)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
@@ -60,6 +64,23 @@ fun Donut(
             Canvas(
                 Modifier.fillMaxSize()
                     .semantics { contentDescription = description }
+                    .pointerInput(date, dial, entries) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown()
+                            val layout = DonutLayout(dial, entries, size.width.toFloat(), 1.5.dp.toPx())
+                            val p = down.position - Offset(size.width / 2f, size.height / 2f)
+                            val item = layout.hit(p.x, p.y) ?: return@awaitEachGesture
+                            // Leave movement to the day swipe, scrolling and long-press editor.
+                            val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+                            if (
+                                up.uptimeMillis - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis &&
+                                    (up.position - down.position).getDistance() <= viewConfiguration.touchSlop
+                            ) {
+                                up.consume()
+                                onEdit(item)
+                            }
+                        }
+                    }
                     .pointerInput(date, dial) {
                         val c = Offset(size.width / 2f, size.height / 2f)
                         fun time(p: Offset) = dial.minute(p.x - c.x, p.y - c.y)
@@ -84,13 +105,13 @@ fun Donut(
                     }
             ) {
                 val w = size.width
-                val band = w * .181f / lanes
+                val layout = DonutLayout(dial, entries, w, 1.5.dp.toPx())
                 fun point(m: Int, radius: Float): Offset {
                     val angle = (m - dial.offset) * 2 * PI / span
                     return center + Offset(sin(angle).toFloat(), -cos(angle).toFloat()) * radius
                 }
                 fun arc(start: Int, duration: Int, r: Float, stroke: Float, color: Color) {
-                    val gap = min(.9f, duration * .04f)
+                    val gap = arcGap(duration)
                     drawArc(
                         color,
                         (start - dial.offset) * 360f / span - 90 + gap / 2,
@@ -113,11 +134,11 @@ fun Donut(
                         )
                 }
                 entries.forEach { item ->
-                    val radius = w * .428f - band * (item.lane + .5f)
+                    val radius = layout.radius(item)
                     val duration = item.to - item.from
-                    val width = (band - 1.5.dp.toPx()).coerceAtLeast(band * .75f)
+                    val width = layout.stroke
                     arc(item.from, duration, radius, width, colors[item.plan.color])
-                    if (item.done && band > 7.dp.toPx()) {
+                    if (item.done && layout.band > 7.dp.toPx()) {
                         repeat((duration / 24).coerceIn(1, 18)) { j ->
                             val m =
                                 item.from +
