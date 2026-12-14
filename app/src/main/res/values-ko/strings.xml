@@ -72,8 +72,10 @@
     <string name="end_label">종료</string>
     <string name="time_description">%1$s 시간</string>
     <string name="plan_name">일정 이름</string>
-    <string name="time_invalid">시간은 0930처럼 입력해 주세요</string>
-    <string name="time_equal">시작과 종료 시간을 다르게 입력해 주세요</string>
+    <string name="plan_name_hint">어떤 일을 할까요?</string>
+    <string name="plan_name_required">일정 이름을 입력해 주세요.</string>
+    <string name="time_invalid">시간은 09:30 또는 0930처럼 입력해 주세요.</string>
+    <string name="time_equal">시작 시간과 종료 시간을 다르게 설정해 주세요.</string>
     <string name="time_overnight">다음 날 종료 · %1$s</string>
     <string name="plan_color">일정 색상</string>
     <string name="edit_scope">변경 범위</string>

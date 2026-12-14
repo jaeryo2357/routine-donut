@@ -31,7 +31,7 @@ fun PrimaryAction(text: String, enabled: Boolean, action: () -> Unit) {
         Modifier.fillMaxWidth().padding(vertical = 10.dp).heightIn(min = 54.dp),
         enabled = enabled,
         shape = RoundedCornerShape(18.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = ink, contentColor = Color.White),
+        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White),
     ) {
         Text(text, fontFamily = appFont, fontWeight = semi, fontSize = 16.sp)
     }

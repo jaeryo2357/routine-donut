@@ -72,6 +72,8 @@
     <string name="end_label">End</string>
     <string name="time_description">%1$s time</string>
     <string name="plan_name">Plan name</string>
+    <string name="plan_name_hint">What are you planning?</string>
+    <string name="plan_name_required">Enter a plan name.</string>
     <string name="time_invalid">Enter a time like 0930.</string>
     <string name="time_equal">Choose different start and end times.</string>
     <string name="time_overnight">Ends tomorrow · %1$s</string>

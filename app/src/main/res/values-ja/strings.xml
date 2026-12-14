@@ -72,6 +72,8 @@
     <string name="end_label">終了</string>
     <string name="time_description">%1$s時刻</string>
     <string name="plan_name">予定名</string>
+    <string name="plan_name_hint">何をしますか？</string>
+    <string name="plan_name_required">予定名を入力してください。</string>
     <string name="time_invalid">0930のように入力してください。</string>
     <string name="time_equal">開始時刻と終了時刻を別々に設定してください。</string>
     <string name="time_overnight">翌日終了・%1$s</string>
