@@ -34,7 +34,7 @@
     <string name="early_title">일정이 시작해야 완료할 수 있어요!</string>
     <string name="early_start">%1$s %2$s 시작</string>
     <string name="early_edit">일정을 수정할까요?</string>
-    <string name="donut_description">24시간 시간표. 좌우로 밀어 날짜를 바꾸거나 길게 눌러 시계 방향으로 드래그해 일정을 추가하세요.</string>
+    <string name="donut_description">24시간 시간표. 색칠된 구간을 눌러 일정을 수정하세요. 좌우로 밀어 날짜를 바꾸거나 길게 눌러 시계 방향으로 드래그해 일정을 추가하세요.</string>
     <string name="minutes_remaining">%1$d분 남음</string>
     <string name="plan_count">%1$d개 일정</string>
     <string name="empty_schedule">빈 시간표</string>
@@ -153,6 +153,6 @@
     <string name="am">오전</string>
     <string name="pm">오후</string>
     <string name="period_time">%1$s %2$s</string>
-    <string name="half_description">%1$s 시간표. 좌우로 밀어 날짜를 바꾸거나 길게 눌러 시계 방향으로 드래그해 일정을 추가하세요.</string>
+    <string name="half_description">%1$s 시간표. 색칠된 구간을 눌러 일정을 수정하세요. 좌우로 밀어 날짜를 바꾸거나 길게 눌러 시계 방향으로 드래그해 일정을 추가하세요.</string>
     <string name="time_invalid_half">1시부터 12시까지 입력하고 오전 또는 오후를 선택해 주세요.</string>
 </resources>

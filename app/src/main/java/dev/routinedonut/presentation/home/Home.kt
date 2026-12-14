@@ -148,6 +148,7 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
             detail ?: lastDate
         } else state.navigation.selected ?: today
     fun navigate(day: LocalDate) = dispatch(PlannerAction.Select(day))
+    fun edit(piece: Piece) = dispatch(PlannerAction.Edit(Draft(piece.plan, piece.origin)))
     fun add(a: Int, b: Int) {
         dispatch(PlannerAction.Edit(Draft(Plan("", date, a, b, plans.size % colors.size))))
     }
@@ -226,7 +227,9 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
                     state = listState,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    item { Donut(date, now, itemsToday, afternoon, { afternoon = it }, ::add) }
+                    item {
+                        Donut(date, now, itemsToday, afternoon, { afternoon = it }, ::add, ::edit)
+                    }
                     item {
                         Row(
                             Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -280,7 +283,7 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
                                     else Color.Transparent,
                                     RoundedCornerShape(14.dp),
                                 )
-                                .clickable { dispatch(PlannerAction.Edit(Draft(p, part.origin))) }
+                                .clickable { edit(part) }
                                 .padding(start = 10.dp, top = 8.dp, bottom = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

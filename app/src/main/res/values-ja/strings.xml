@@ -34,7 +34,7 @@
     <string name="early_title">開始時刻になると完了にできます。</string>
     <string name="early_start">%1$s %2$s開始</string>
     <string name="early_edit">予定を編集しますか？</string>
-    <string name="donut_description">24時間の予定。左右にスワイプして日付を変更できます。長押しして時計回りにドラッグすると予定を追加できます。</string>
+    <string name="donut_description">24時間の予定。色の付いた部分をタップすると予定を編集できます。左右にスワイプして日付を変更できます。長押しして時計回りにドラッグすると予定を追加できます。</string>
     <string name="minutes_remaining">残り%1$d分</string>
     <string name="plan_count">予定%1$d件</string>
     <string name="empty_schedule">予定なし</string>
@@ -153,6 +153,6 @@
     <string name="am">午前</string>
     <string name="pm">午後</string>
     <string name="period_time">%1$s%2$s</string>
-    <string name="half_description">%1$sの予定。左右にスワイプして日付を変更できます。長押しして時計回りにドラッグすると予定を追加できます。</string>
+    <string name="half_description">%1$sの予定。色の付いた部分をタップすると予定を編集できます。左右にスワイプして日付を変更できます。長押しして時計回りにドラッグすると予定を追加できます。</string>
     <string name="time_invalid_half">1〜12時で入力し、午前または午後を選んでください。</string>
 </resources>
