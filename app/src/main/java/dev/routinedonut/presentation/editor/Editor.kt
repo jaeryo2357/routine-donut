@@ -120,6 +120,10 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
     var delete by remember { mutableStateOf(false) }
     var discard by remember { mutableStateOf(false) }
     val editing = draft.origin != null
+    val nameFocus = remember { FocusRequester() }
+    LaunchedEffect(editing) {
+        if (!editing) nameFocus.requestFocus()
+    }
     val recurring = editing && p.days.isNotEmpty()
     var single by remember { mutableStateOf(recurring) }
     var startPm by remember { mutableStateOf(p.start >= NOON) }
@@ -193,9 +197,10 @@ fun Editor(draft: Draft, close: () -> Unit, save: (Plan?, Boolean) -> Unit) {
                 BasicTextField(
                     name,
                     { name = it.take(80) },
-                    Modifier.weight(1f).heightIn(min = 48.dp).semantics {
-                        contentDescription = nameLabel
-                    },
+                    Modifier.weight(1f)
+                        .heightIn(min = 48.dp)
+                        .focusRequester(nameFocus)
+                        .semantics { contentDescription = nameLabel },
                     textStyle =
                         TextStyle(
                             fontFamily = appFont,

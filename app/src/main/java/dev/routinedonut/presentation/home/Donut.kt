@@ -2,7 +2,6 @@ package dev.routinedonut.presentation.home
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -61,20 +60,6 @@ fun Donut(
             Canvas(
                 Modifier.fillMaxSize()
                     .semantics { contentDescription = description }
-                    .pointerInput(date, dial) {
-                        if (labels.twelve) {
-                            var distance = 0f
-                            detectHorizontalDragGestures(
-                                onDragStart = { distance = 0f },
-                                onDragEnd = {
-                                    if (abs(distance) > 48.dp.toPx()) select(distance < 0)
-                                },
-                            ) { change, dx ->
-                                change.consume()
-                                distance += dx
-                            }
-                        }
-                    }
                     .pointerInput(date, dial) {
                         val c = Offset(size.width / 2f, size.height / 2f)
                         fun time(p: Offset) = dial.minute(p.x - c.x, p.y - c.y)
@@ -186,7 +171,11 @@ fun Donut(
             } else if (active.isNotEmpty()) {
                 key(active.map { it.key }) {
                     val pager = rememberPagerState { active.size }
-                    HorizontalPager(pager, Modifier.fillMaxWidth(.45f)) { index ->
+                    HorizontalPager(
+                        state = pager,
+                        modifier = Modifier.fillMaxWidth(.45f),
+                        userScrollEnabled = active.size > 1,
+                    ) { index ->
                         val item = active[index]
                         val left =
                             Duration.between(now.withSecond(0).withNano(0), item.finish).toMinutes()

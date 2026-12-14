@@ -1,5 +1,6 @@
 package dev.routinedonut
 
+import dev.routinedonut.presentation.home.swipeTarget
 import dev.routinedonut.presentation.navigation.*
 import java.time.LocalDate
 import java.time.YearMonth
@@ -7,6 +8,21 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PlannerNavigationTest {
+    @Test
+    fun shortDragsLeaveTheDateUnchanged() {
+        val today = LocalDate.of(2026, 12, 31)
+        assertNull(today.swipeTarget(47f, 48f))
+        assertNull(today.swipeTarget(-47f, 48f))
+    }
+
+    @Test
+    fun swipeAdvancesOnlyOneDayAndReversesAcrossNewYear() {
+        val dec = LocalDate.of(2026, 12, 31)
+        val jan = LocalDate.of(2027, 1, 1)
+        assertEquals(jan, dec.swipeTarget(-300f, 48f))
+        assertEquals(dec, jan.swipeTarget(48f, 48f))
+    }
+
     @Test
     fun settingsIsATopLevelTab() {
         val settings = PlannerNavigation(settings = true)

@@ -3,6 +3,7 @@ package dev.routinedonut.presentation.home
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
@@ -14,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.*
@@ -187,8 +189,9 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
                 onSelect = ::navigate,
             )
         } else {
+            val swipe = Modifier.daySwipe(date, ::navigate)
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().then(swipe),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -219,7 +222,7 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
             }
             key(date) {
                 LazyColumn(
-                    Modifier.weight(1f),
+                    Modifier.weight(1f).fillMaxWidth().then(swipe),
                     state = listState,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -336,6 +339,26 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
         }
     }
 }
+
+private fun Modifier.daySwipe(date: LocalDate, navigate: (LocalDate) -> Unit) =
+    pointerInput(date) {
+        val threshold = 48.dp.toPx()
+        var distance = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { distance = 0f },
+            onDragEnd = { date.swipeTarget(distance, threshold)?.let(navigate) },
+        ) { change, dx ->
+            change.consume()
+            distance += dx
+        }
+    }
+
+internal fun LocalDate.swipeTarget(distance: Float, threshold: Float): LocalDate? =
+    when {
+        distance <= -threshold -> plusDays(1)
+        distance >= threshold -> minusDays(1)
+        else -> null
+    }
 
 internal fun Piece.earlyEditDraft(now: LocalDateTime): Draft? =
     if (now < plan.at(origin)) Draft(plan, origin) else null
