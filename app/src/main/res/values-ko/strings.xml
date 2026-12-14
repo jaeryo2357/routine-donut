@@ -157,4 +157,11 @@
     <string name="period_time">%1$s %2$s</string>
     <string name="half_description">%1$s 시간표. 색칠된 구간을 눌러 일정을 수정하세요. 좌우로 밀어 날짜를 바꾸거나 길게 눌러 시계 방향으로 드래그해 일정을 추가하세요.</string>
     <string name="time_invalid_half">1시부터 12시까지 입력하고 오전 또는 오후를 선택해 주세요.</string>
+    <string name="reminder_sound">알림음</string>
+    <string name="mongle_preview">몽글 미리 듣기</string>
+    <string name="sound_mongle">몽글</string>
+    <string name="sound_system">기본 알림음</string>
+    <string name="sound_silent">무음</string>
+    <string name="mongle_channel">일정 시작 · 몽글</string>
+    <string name="silent_channel">일정 시작 · 무음</string>
 </resources>

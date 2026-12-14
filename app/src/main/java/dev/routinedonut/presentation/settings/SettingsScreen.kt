@@ -3,6 +3,7 @@ package dev.routinedonut.presentation.settings
 import android.Manifest
 import android.app.NotificationManager
 import android.content.Intent
+import android.media.MediaPlayer
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -107,10 +108,10 @@ internal fun SettingsScreen(
     val manager = context.getSystemService(NotificationManager::class.java)
     fun allowed() =
         manager.areNotificationsEnabled() &&
-            manager.getNotificationChannel("starts")?.importance !=
+            manager.getNotificationChannel(prefs.sound.channelId)?.importance !=
                 NotificationManager.IMPORTANCE_NONE
-    var granted by remember { mutableStateOf(allowed()) }
-    LifecycleResumeEffect(Unit) {
+    var granted by remember(prefs.sound) { mutableStateOf(allowed()) }
+    LifecycleResumeEffect(prefs.sound) {
         granted = allowed()
         onPauseOrDispose {}
     }
@@ -190,6 +191,7 @@ internal fun SettingsScreen(
                 }) {
                     Text(stringResource(R.string.allow_alerts))
                 }
+            SoundOptions(prefs.sound) { sound -> change { it.copy(sound = sound) } }
             SettingRow(
                 R.string.snooze_interval,
                 stringResource(R.string.duration_minutes, prefs.snooze),
@@ -270,4 +272,51 @@ internal fun SettingsScreen(
             },
             confirmButton = { TextButton({ dialog = 0 }) { Text(stringResource(R.string.close)) } },
         )
+}
+
+@Composable
+private fun SoundOptions(selected: ReminderSound, select: (ReminderSound) -> Unit) {
+    val context = LocalContext.current
+    var preview by remember { mutableStateOf<MediaPlayer?>(null) }
+    fun stopPreview() {
+        preview?.release()
+        preview = null
+    }
+    LifecycleResumeEffect(Unit) { onPauseOrDispose { stopPreview() } }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.reminder_sound), Modifier.weight(1f), fontSize = 16.sp)
+        TextButton(
+            onClick = {
+                stopPreview()
+                preview = MediaPlayer.create(context, R.raw.mongle)?.apply {
+                    setOnCompletionListener { player ->
+                        if (preview === player) stopPreview()
+                    }
+                    start()
+                }
+            }
+        ) {
+            Text(stringResource(R.string.mongle_preview), color = accent, fontSize = 14.sp)
+        }
+    }
+    val sounds = ReminderSound.entries
+    Options(
+        sounds.map { sound ->
+            stringResource(
+                when (sound) {
+                    ReminderSound.Mongle -> R.string.sound_mongle
+                    ReminderSound.System -> R.string.sound_system
+                    ReminderSound.Silent -> R.string.sound_silent
+                }
+            )
+        },
+        sounds.indexOf(selected),
+        Modifier.fillMaxWidth(),
+    ) { index ->
+        stopPreview()
+        select(sounds[index])
+    }
 }

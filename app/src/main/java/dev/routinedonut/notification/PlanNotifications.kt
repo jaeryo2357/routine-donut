@@ -5,14 +5,44 @@ import android.app.*
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
+import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Build
 import dev.routinedonut.R
+import dev.routinedonut.data.ReminderSound
 import dev.routinedonut.domain.model.*
 import dev.routinedonut.presentation.ScheduleText
 import java.time.*
 
-private const val CHANNEL = "starts"
 internal const val REMINDER = 1
+
+private fun reminderChannel(context: Context, sound: ReminderSound): NotificationChannel {
+    val name = context.getString(
+        when (sound) {
+            ReminderSound.System -> R.string.notification_channel
+            ReminderSound.Mongle -> R.string.mongle_channel
+            ReminderSound.Silent -> R.string.silent_channel
+        }
+    )
+    val importance =
+        if (sound == ReminderSound.Silent) NotificationManager.IMPORTANCE_LOW
+        else NotificationManager.IMPORTANCE_DEFAULT
+    return NotificationChannel(sound.channelId, name, importance).apply {
+        when (sound) {
+            ReminderSound.System -> Unit
+            ReminderSound.Silent -> setSound(null, null)
+            ReminderSound.Mongle -> {
+                // Use the resource name, not a numeric ID that can change between builds.
+                val uri = Uri.parse("android.resource://${context.packageName}/raw/mongle")
+                val attributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                setSound(uri, attributes)
+            }
+        }
+    }
+}
 
 internal fun notifyStarts(
     context: Context,
@@ -24,13 +54,7 @@ internal fun notifyStarts(
     settings: dev.routinedonut.data.PlannerSettings,
 ) {
     val manager = context.getSystemService(NotificationManager::class.java)
-    manager.createNotificationChannel(
-        NotificationChannel(
-            CHANNEL,
-            context.getString(R.string.notification_channel),
-            NotificationManager.IMPORTANCE_DEFAULT,
-        )
-    )
+    manager.createNotificationChannel(reminderChannel(context, settings.sound))
     if (!settings.notifications) {
         manager.activeNotifications
             .filter { it.id == REMINDER && it.tag?.startsWith("plan/") == true }
@@ -78,7 +102,7 @@ internal fun notifyStarts(
 
         val prompt = context.getString(piece.prompt(plans, snoozed))
         val notification =
-            Notification.Builder(context, CHANNEL)
+            Notification.Builder(context, settings.sound.channelId)
                 .setSmallIcon(R.drawable.notify)
                 .setContentTitle(piece.plan.title)
                 .setSubText(piece.timeSummary(labels))

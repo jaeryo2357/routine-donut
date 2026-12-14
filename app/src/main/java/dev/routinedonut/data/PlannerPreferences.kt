@@ -1,6 +1,7 @@
 package dev.routinedonut.data
 
 import android.app.LocaleManager
+import android.app.NotificationManager
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
@@ -19,6 +20,7 @@ data class PlannerSettings(
     val notifications: Boolean = true,
     val snooze: Int = 5,
     val language: String = "",
+    val sound: ReminderSound = ReminderSound.Mongle,
 )
 
 private val Context.store by preferencesDataStore("planner_settings")
@@ -29,6 +31,11 @@ class PlannerPreferences @Inject constructor(@ApplicationContext private val con
     private val alerts = booleanPreferencesKey("alerts")
     private val minutes = intPreferencesKey("minutes")
     private val language = stringPreferencesKey("language")
+    private val sound = stringPreferencesKey("sound_channel")
+    private val hasLegacyChannel by lazy {
+        context.getSystemService(NotificationManager::class.java)
+            .getNotificationChannel(ReminderSound.System.channelId) != null
+    }
 
     private fun read(p: Preferences) =
         PlannerSettings(
@@ -36,6 +43,7 @@ class PlannerPreferences @Inject constructor(@ApplicationContext private val con
             notifications = p[alerts] ?: true,
             snooze = p[minutes] ?: 5,
             language = p[language].orEmpty(),
+            sound = ReminderSound.resolve(p[sound], hasLegacyChannel),
         )
 
     val settings =
@@ -50,6 +58,7 @@ class PlannerPreferences @Inject constructor(@ApplicationContext private val con
             p[alerts] = value.notifications
             p[minutes] = value.snooze
             p[language] = value.language
+            p[sound] = value.sound.channelId
         }
     }
 }
