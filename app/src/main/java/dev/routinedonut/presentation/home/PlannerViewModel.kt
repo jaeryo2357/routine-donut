@@ -25,6 +25,9 @@ data class PlannerState(
     val loading: Boolean = true,
     val loadFailed: Boolean = false,
 ) {
+    fun visibleScreens(split: Boolean) =
+        if (split) screens.filterNot { it == Screen.Detail } else screens
+
     val screens: List<Screen>
         get() = if (draft == null) navigation.stack else navigation.stack + Screen.Editor
 }
@@ -47,6 +50,8 @@ sealed interface PlannerAction {
     data class ChangeSettings(val change: (PlannerSettings) -> PlannerSettings) : PlannerAction
 
     data object Back : PlannerAction
+
+    data object LeaveSplitHistory : PlannerAction
 
     data object Retry : PlannerAction
 }
@@ -131,10 +136,11 @@ constructor(
                     }
                 }
             PlannerAction.Back -> navigate(nav.back())
+            PlannerAction.LeaveSplitHistory -> navigate(nav.back(split = true))
             PlannerAction.Retry -> if (current.loadFailed) observePlans()
             is PlannerAction.Tab -> navigate(nav.tab(action.history))
             is PlannerAction.Select -> navigate(nav.select(action.date))
-            is PlannerAction.Month -> navigate(nav.copy(month = action.month))
+            is PlannerAction.Month -> navigate(nav.changeMonth(action.month))
             is PlannerAction.Edit ->
                 if (!current.saving) mutable.update { it.copy(draft = action.draft) }
             is PlannerAction.Toggle ->

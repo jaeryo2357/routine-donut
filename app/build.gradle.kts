@@ -40,6 +40,7 @@ dependencies {
     implementation(platform(libs.bom))
     implementation(libs.activity)
     implementation(libs.material)
+    implementation(libs.adaptive)
     implementation(libs.foundation)
     implementation(libs.ui)
     implementation(libs.icons)

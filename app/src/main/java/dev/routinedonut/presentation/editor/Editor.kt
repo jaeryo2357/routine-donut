@@ -10,6 +10,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.*
@@ -119,6 +121,11 @@ internal fun EditorError(message: String, modifier: Modifier = Modifier) {
     )
 }
 
+private val daysSaver = Saver<Set<Int>, IntArray>(
+    save = { it.toIntArray() },
+    restore = { it.toSet() },
+)
+
 private val errorColor = Color(0xFFB44740)
 
 @Composable
@@ -129,12 +136,12 @@ fun Editor(draft: Draft, saving: Boolean, close: () -> Unit, save: (Plan?, Boole
     val twelve = labels.twelve
     val p = draft.plan
     val date = draft.origin ?: p.first
-    var name by remember { mutableStateOf(p.title) }
-    var start by remember { mutableStateOf(inputTime(p.start, twelve)) }
-    var end by remember { mutableStateOf(inputTime(p.end, twelve)) }
-    var color by remember { mutableIntStateOf(p.color) }
-    var days by remember { mutableStateOf(p.days) }
-    var cadence by remember {
+    var name by rememberSaveable { mutableStateOf(p.title) }
+    var start by rememberSaveable { mutableStateOf(inputTime(p.start, twelve)) }
+    var end by rememberSaveable { mutableStateOf(inputTime(p.end, twelve)) }
+    var color by rememberSaveable { mutableIntStateOf(p.color) }
+    var days by rememberSaveable(stateSaver = daysSaver) { mutableStateOf(p.days) }
+    var cadence by rememberSaveable {
         mutableIntStateOf(if (p.days.isEmpty()) 0 else if (p.everyOtherWeek) 2 else 1)
     }
     var delete by remember { mutableStateOf(false) }
@@ -142,13 +149,17 @@ fun Editor(draft: Draft, saving: Boolean, close: () -> Unit, save: (Plan?, Boole
     val editing = draft.origin != null
     val targets = remember { EditorField.entries.associateWith { FocusRequester() } }
     val nameFocus = targets.getValue(EditorField.Name)
-    LaunchedEffect(editing) {
-        if (!editing) nameFocus.requestFocus()
+    var focusOnOpen by rememberSaveable { mutableStateOf(!editing) }
+    LaunchedEffect(Unit) {
+        if (focusOnOpen) {
+            nameFocus.requestFocus()
+            focusOnOpen = false
+        }
     }
     val recurring = editing && p.days.isNotEmpty()
-    var single by remember { mutableStateOf(recurring) }
-    var startPm by remember { mutableStateOf(p.start >= NOON) }
-    var endPm by remember { mutableStateOf(p.end >= NOON) }
+    var single by rememberSaveable { mutableStateOf(recurring) }
+    var startPm by rememberSaveable { mutableStateOf(p.start >= NOON) }
+    var endPm by rememberSaveable { mutableStateOf(p.end >= NOON) }
     val a = parseInputTime(start, twelve, startPm)
     val b = parseInputTime(end, twelve, endPm)
     val schedule =
@@ -165,7 +176,7 @@ fun Editor(draft: Draft, saving: Boolean, close: () -> Unit, save: (Plan?, Boole
     val keyboard = LocalSoftwareKeyboardController.current
     val scroll = rememberScrollState()
     val timeError = remember { BringIntoViewRequester() }
-    var attempts by remember { mutableIntStateOf(0) }
+    var attempts by rememberSaveable { mutableIntStateOf(0) }
     val showErrors = attempts > 0
 
     // A correction should clear the message without moving focus to another field.
