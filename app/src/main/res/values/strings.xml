@@ -157,4 +157,11 @@
     <string name="period_time">%2$s %1$s</string>
     <string name="half_description">%1$s schedule. Tap a colored segment to edit a plan. Swipe to change days. Hold and drag clockwise to add a plan.</string>
     <string name="time_invalid_half">Enter an hour from 1 to 12 and choose AM or PM.</string>
+    <string name="reminder_sound">Sound</string>
+    <string name="mongle_preview">Preview Mongle</string>
+    <string name="sound_mongle">Mongle</string>
+    <string name="sound_system">Default</string>
+    <string name="sound_silent">Silent</string>
+    <string name="mongle_channel">Plan reminders · Mongle</string>
+    <string name="silent_channel">Plan reminders · Silent</string>
 </resources>

@@ -157,4 +157,11 @@
     <string name="period_time">%1$s%2$s</string>
     <string name="half_description">%1$sの予定。色の付いた部分をタップすると予定を編集できます。左右にスワイプして日付を変更できます。長押しして時計回りにドラッグすると予定を追加できます。</string>
     <string name="time_invalid_half">1〜12時で入力し、午前または午後を選んでください。</string>
+    <string name="reminder_sound">通知音</string>
+    <string name="mongle_preview">モングルを試聴</string>
+    <string name="sound_mongle">モングル</string>
+    <string name="sound_system">標準</string>
+    <string name="sound_silent">消音</string>
+    <string name="mongle_channel">予定開始の通知 · モングル</string>
+    <string name="silent_channel">予定開始の通知 · 消音</string>
 </resources>
