@@ -40,7 +40,18 @@ data class PlannerNavigation(
             month = if (history && showHistory && detail == null) null else month,
         )
 
-    fun back() =
+    fun historyDate(today: LocalDate): LocalDate {
+        val visible = month ?: YearMonth.from(today)
+        return detail ?: if (visible == YearMonth.from(today)) today else visible.atDay(1)
+    }
+
+    fun changeMonth(target: YearMonth): PlannerNavigation {
+        val day = detail?.dayOfMonth ?: return copy(month = target)
+        return select(target.atDay(day.coerceAtMost(target.lengthOfMonth())))
+    }
+
+    fun back(split: Boolean = false) =
         if (settings) copy(settings = false)
-        else if (detail != null) copy(detail = null) else copy(history = false)
+        else if (detail != null && !split) copy(detail = null)
+        else copy(history = false, detail = null)
 }

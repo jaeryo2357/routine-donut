@@ -25,6 +25,19 @@ class PlannerTransitionTest {
     }
 
     @Test
+    fun resizingKeepsSelectionWithoutPushingAnotherDetailInSplitMode() {
+        val nav = PlannerNavigation().tab(true).select(date)
+        val day = PlannerState(nav)
+        assertEquals(listOf(Screen.Today, Screen.History), day.visibleScreens(true))
+        assertEquals(date, nav.historyDate(date.plusDays(1)))
+        assertEquals(nav.stack, day.visibleScreens(false))
+        assertEquals(
+            listOf(Screen.Today, Screen.History, Screen.Editor),
+            day.copy(draft = draft).visibleScreens(true),
+        )
+    }
+
+    @Test
     fun onlyReturningToTheCalendarSlidesDetailDown() {
         assertTrue(Screen.Detail.slidesDownTo(Screen.History.name))
         assertFalse(Screen.Detail.slidesDownTo(Screen.Today.name))

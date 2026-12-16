@@ -29,50 +29,67 @@ import java.time.YearMonth
 fun PlannerTabs(screen: Screen, onTab: (Screen) -> Unit) {
     HorizontalDivider(color = ink.copy(alpha = .08f))
     Row(Modifier.fillMaxWidth().selectableGroup()) {
-        listOf(Screen.Today, Screen.History, Screen.Settings).forEach { tab ->
-            val record = tab == Screen.History
-            val current = screen == tab || (record && screen == Screen.Detail)
-            val tint = if (current) accent else secondary
-            Column(
-                Modifier.weight(1f)
-                    .selectable(current, role = Role.Tab) { onTab(tab) }
-                    .padding(vertical = 9.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (tab == Screen.Settings)
-                    Icon(Icons.Default.Settings, null, Modifier.size(23.dp), tint = tint)
-                else if (record)
-                    Icon(Icons.Default.DateRange, null, Modifier.size(23.dp), tint = tint)
-                else
-                    Canvas(Modifier.size(23.dp)) {
-                        drawArc(
-                            tint,
-                            -86f,
-                            250f,
-                            false,
-                            style = Stroke(4.dp.toPx()),
-                            size = size * .76f,
-                            topLeft = center * .24f,
-                        )
-                        drawArc(
-                            tint,
-                            174f,
-                            90f,
-                            false,
-                            style = Stroke(4.dp.toPx()),
-                            size = size * .76f,
-                            topLeft = center * .24f,
-                        )
-                    }
-                Text(
-                    if (tab == Screen.Settings) stringResource(R.string.settings)
-                    else if (record) stringResource(R.string.history)
-                    else stringResource(R.string.today),
-                    fontWeight = if (current) semi else null,
-                    color = tint,
-                    fontSize = 13.sp,
-                )
-            }
+        TabItems(screen, Modifier.weight(1f), onTab)
+    }
+}
+
+@Composable
+fun PlannerRail(screen: Screen, onTab: (Screen) -> Unit) {
+    Column(
+        Modifier.width(80.dp).fillMaxHeight().verticalScroll(rememberScrollState())
+            .selectableGroup().padding(top = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        TabItems(screen, Modifier.fillMaxWidth(), onTab)
+    }
+    VerticalDivider(color = ink.copy(alpha = .08f))
+}
+
+@Composable
+private fun TabItems(screen: Screen, modifier: Modifier, onTab: (Screen) -> Unit) {
+    listOf(Screen.Today, Screen.History, Screen.Settings).forEach { tab ->
+        val record = tab == Screen.History
+        val current = screen == tab || (record && screen == Screen.Detail)
+        val tint = if (current) accent else secondary
+        Column(
+            modifier
+                .selectable(current, role = Role.Tab) { onTab(tab) }
+                .padding(vertical = 9.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (tab == Screen.Settings)
+                Icon(Icons.Default.Settings, null, Modifier.size(23.dp), tint = tint)
+            else if (record)
+                Icon(Icons.Default.DateRange, null, Modifier.size(23.dp), tint = tint)
+            else
+                Canvas(Modifier.size(23.dp)) {
+                    drawArc(
+                        tint,
+                        -86f,
+                        250f,
+                        false,
+                        style = Stroke(4.dp.toPx()),
+                        size = size * .76f,
+                        topLeft = center * .24f,
+                    )
+                    drawArc(
+                        tint,
+                        174f,
+                        90f,
+                        false,
+                        style = Stroke(4.dp.toPx()),
+                        size = size * .76f,
+                        topLeft = center * .24f,
+                    )
+                }
+            Text(
+                if (tab == Screen.Settings) stringResource(R.string.settings)
+                else if (record) stringResource(R.string.history)
+                else stringResource(R.string.today),
+                fontWeight = if (current) semi else null,
+                color = tint,
+                fontSize = 13.sp,
+            )
         }
     }
 }
@@ -85,6 +102,7 @@ fun HistoryMonth(
     modifier: Modifier,
     onMonth: (YearMonth) -> Unit,
     onSelect: (LocalDate) -> Unit,
+    selectedDay: LocalDate? = null,
 ) {
     val today = now.toLocalDate()
     val record =
@@ -149,7 +167,9 @@ fun HistoryMonth(
                 repeat(7) { weekday ->
                     val day = record.days.getOrNull(week * 7 + weekday - record.offset)
                     if (day == null) Spacer(Modifier.weight(1f))
-                    else DayCell(day, today, Modifier.weight(1f)) { onSelect(day.date) }
+                    else DayCell(day, today, day.date == selectedDay, Modifier.weight(1f)) {
+                        onSelect(day.date)
+                    }
                 }
             }
         }
@@ -165,7 +185,7 @@ fun HistoryMonth(
 }
 
 @Composable
-private fun DayCell(day: DayRecord, today: LocalDate, modifier: Modifier, select: () -> Unit) {
+private fun DayCell(day: DayRecord, today: LocalDate, chosen: Boolean, modifier: Modifier, select: () -> Unit) {
     val current = day.date == today
     val future = day.date > today
     val date = scheduleText().dateLabel(day.date)
@@ -183,14 +203,16 @@ private fun DayCell(day: DayRecord, today: LocalDate, modifier: Modifier, select
         modifier.heightIn(min = 56.dp).clickable(role = Role.Button, onClick = select).semantics(
             mergeDescendants = true
         ) {
+            selected = chosen
             contentDescription = dateDescription
             stateDescription = progressDescription
         },
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(42.dp)) {
+        Canvas(Modifier.widthIn(max = 42.dp).fillMaxWidth().aspectRatio(1f)) {
             val width = 3.dp.toPx()
-            if (current) drawCircle(Color(0xFFF9DFDE), radius = size.minDimension * .38f)
+            if (chosen) drawCircle(accent, radius = size.minDimension * .38f)
+            else if (current) drawCircle(Color(0xFFF9DFDE), radius = size.minDimension * .38f)
             if (future && day.upcoming > 0) {
                 drawCircle(
                     accent,
@@ -226,6 +248,7 @@ private fun DayCell(day: DayRecord, today: LocalDate, modifier: Modifier, select
             fontWeight = if (current) semi else null,
             color =
                 when {
+                    chosen -> Color.White
                     current -> accent
                     future -> secondary
                     else -> ink

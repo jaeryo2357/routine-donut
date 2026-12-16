@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
@@ -98,11 +99,19 @@ private fun PlannerContent(planner: PlannerViewModel) {
     }
     // The outgoing entry still draws after the ViewModel clears its draft.
     val editorDraft = state.draft
+    val window = currentWindowAdaptiveInfo().windowSizeClass
+    val split = window.isWidthAtLeastBreakpoint(600)
+    val rail = window.isWidthAtLeastBreakpoint(840)
     NavDisplay(
-        backStack = state.screens,
+        backStack = state.visibleScreens(split),
         onBack = {
             // The editor handles back itself to confirm discarding unsaved changes.
-            if (state.draft == null) planner.onAction(PlannerAction.Back)
+            if (state.draft == null) {
+                planner.onAction(
+                    if (split && state.navigation.history) PlannerAction.LeaveSplitHistory
+                    else PlannerAction.Back
+                )
+            }
         },
         entryProvider = { screen ->
             NavEntry(
@@ -120,7 +129,7 @@ private fun PlannerContent(planner: PlannerViewModel) {
                             planner.onAction(PlannerAction.Save(changed, single))
                         }
                     } else {
-                        Home(screen, state, planner::onAction)
+                        Home(screen, state, split, rail, planner::onAction)
                     }
                 }
             }
@@ -129,7 +138,69 @@ private fun PlannerContent(planner: PlannerViewModel) {
 }
 
 @Composable
-private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) -> Unit) {
+private fun Home(
+    screen: Screen,
+    state: PlannerState,
+    split: Boolean,
+    rail: Boolean,
+    dispatch: (PlannerAction) -> Unit,
+) {
+    val today = state.now.toLocalDate()
+    val month = state.navigation.month ?: YearMonth.from(today)
+    val showCalendar = screen == Screen.History
+    val selectedDay = state.navigation.historyDate(today)
+    fun tab(target: Screen) {
+        dispatch(
+            if (target == Screen.Settings) PlannerAction.Settings
+            else PlannerAction.Tab(target == Screen.History)
+        )
+    }
+    Row(Modifier.fillMaxSize().safeDrawingPadding()) {
+        if (rail) PlannerRail(screen, ::tab)
+        val maxWidth = if (split && screen != Screen.Settings) 1080.dp else 540.dp
+        Column(
+            Modifier.weight(1f).wrapContentWidth().widthIn(max = maxWidth)
+                .fillMaxWidth().padding(horizontal = 16.dp)
+        ) {
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                if (screen == Screen.Settings) {
+                    SettingsScreen(Modifier.weight(1f)) { dispatch(PlannerAction.ChangeSettings(it)) }
+                } else {
+                    if (showCalendar) {
+                        HistoryMonth(
+                            month,
+                            state.now,
+                            state.plans,
+                            Modifier.weight(1f),
+                            onMonth = { dispatch(PlannerAction.Month(it)) },
+                            onSelect = { dispatch(PlannerAction.Select(it)) },
+                            selectedDay = if (split) selectedDay else null,
+                        )
+                        if (split) PaneDivider()
+                    }
+                    if (!showCalendar || split) {
+                        DaySchedule(screen, state, split, Modifier.weight(1f), dispatch)
+                    }
+                }
+            }
+            if (!rail) PlannerTabs(screen, ::tab)
+        }
+    }
+}
+
+@Composable
+private fun PaneDivider() {
+    VerticalDivider(Modifier.padding(horizontal = 12.dp, vertical = 16.dp), color = ink.copy(alpha = .08f))
+}
+
+@Composable
+private fun DaySchedule(
+    screen: Screen,
+    state: PlannerState,
+    split: Boolean,
+    modifier: Modifier,
+    dispatch: (PlannerAction) -> Unit,
+) {
     val labels = scheduleText()
     val plans = state.plans
     val now = state.now
@@ -139,7 +210,7 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
             mutableStateOf(now.hour >= 12)
         }
     val history = screen != Screen.Today
-    val month = state.navigation.month ?: YearMonth.from(today)
+    val separateDial = split && !history
     val date =
         if (screen == Screen.Detail) {
             // Keep the last viewed date on screen until the pop animation finishes.
@@ -147,7 +218,8 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
             var lastDate by remember { mutableStateOf(detail ?: today) }
             if (detail != null) SideEffect { lastDate = detail }
             detail ?: lastDate
-        } else state.navigation.selected ?: today
+        } else if (history) state.navigation.historyDate(today)
+        else state.navigation.selected ?: today
     fun navigate(day: LocalDate) = dispatch(PlannerAction.Select(day))
     fun edit(piece: Piece) = dispatch(PlannerAction.Edit(Draft(piece.plan, piece.origin)))
     fun add(a: Int, b: Int) {
@@ -170,67 +242,66 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
             )
         }
     }
-    val listState = key(date) { rememberLazyListState() }
-    Column(
-        Modifier.safeDrawingPadding()
-            .fillMaxWidth()
-            .wrapContentWidth()
-            .widthIn(max = 540.dp)
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-    ) {
-        if (screen == Screen.Settings) {
-            SettingsScreen(Modifier.weight(1f)) { dispatch(PlannerAction.ChangeSettings(it)) }
-        } else if (screen == Screen.History) {
-            HistoryMonth(
-                month,
-                now,
-                plans,
-                Modifier.weight(1f),
-                onMonth = { dispatch(PlannerAction.Month(it)) },
-                onSelect = ::navigate,
-            )
-        } else {
-            val swipe = Modifier.daySwipe(date, ::navigate)
-            Row(
-                Modifier.fillMaxWidth().then(swipe),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                IconButton({ navigate(date.minusDays(1)) }) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        stringResource(R.string.previous_day),
-                    )
-                }
-                TextButton({
-                    dispatch(if (history) PlannerAction.Back else PlannerAction.Tab(false))
-                }) {
-                    if (history)
-                        Icon(
-                            Icons.Default.DateRange,
-                            stringResource(R.string.back_to_calendar),
-                            Modifier.padding(end = 6.dp).size(18.dp),
-                        )
-                    Text(labels.dayTitle(date, today, history), fontSize = 16.sp, color = ink)
-                }
-                val nextDay = date.plusDays(1)
-                IconButton({ navigate(nextDay) }) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        stringResource(R.string.next_day),
-                    )
-                }
+    val swipe = Modifier.daySwipe(date, ::navigate)
+    val dial: @Composable () -> Unit = {
+        Donut(date, now, itemsToday, afternoon, { afternoon = it }, ::add, ::edit)
+    }
+    Column(modifier.fillMaxHeight()) {
+        Row(
+            Modifier.fillMaxWidth().then(swipe),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            IconButton({ navigate(date.minusDays(1)) }) {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    stringResource(R.string.previous_day),
+                )
             }
-            key(date) {
+            TextButton(onClick = {
+                dispatch(when {
+                    !history -> PlannerAction.Tab(false)
+                    split -> PlannerAction.Select(today)
+                    else -> PlannerAction.Back
+                })
+            }, modifier = Modifier.weight(1f)) {
+                if (history && !split)
+                    Icon(
+                        Icons.Default.DateRange,
+                        stringResource(R.string.back_to_calendar),
+                        Modifier.padding(end = 6.dp).size(18.dp),
+                    )
+                Text(labels.dayTitle(date, today, history), fontSize = 16.sp, color = ink)
+            }
+            val nextDay = date.plusDays(1)
+            IconButton({ navigate(nextDay) }) {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    stringResource(R.string.next_day),
+                )
+            }
+        }
+        Row(Modifier.weight(1f).fillMaxWidth()) {
+            if (separateDial) {
+                BoxWithConstraints(
+                    Modifier.weight(1f).fillMaxHeight().then(swipe),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    val room = maxHeight - if (labels.twelve) 56.dp else 0.dp
+                    Column(
+                        Modifier.widthIn(max = room.coerceIn(236.dp, 372.dp))
+                            .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) { dial() }
+                }
+                PaneDivider()
+            }
+            key(date, separateDial) {
                 LazyColumn(
-                    Modifier.weight(1f).fillMaxWidth().then(swipe),
-                    state = listState,
+                    Modifier.weight(1f).fillMaxHeight().then(swipe),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    item {
-                        Donut(date, now, itemsToday, afternoon, { afternoon = it }, ::add, ::edit)
-                    }
+                    if (!separateDial) item { dial() }
                     item {
                         Row(
                             Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -334,12 +405,6 @@ private fun Home(screen: Screen, state: PlannerState, dispatch: (PlannerAction) 
                     item { Spacer(Modifier.height(24.dp)) }
                 }
             }
-        }
-        PlannerTabs(screen) {
-            dispatch(
-                if (it == Screen.Settings) PlannerAction.Settings
-                else PlannerAction.Tab(it == Screen.History)
-            )
         }
     }
 }
