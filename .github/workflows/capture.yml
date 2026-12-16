@@ -1,0 +1,40 @@
+name: Android screenshots
+on:
+  push:
+    branches: [docs/capture-android-screens]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew assembleDebug
+      - name: Prepare emulator
+        run: |
+          sudo chown "$USER" /dev/kvm
+          sdkmanager "emulator" "system-images;android-34;default;x86_64" >/dev/null
+          echo no | avdmanager create avd -n capture -k "system-images;android-34;default;x86_64" --force
+      - name: Run the app and capture the screen
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -avd capture -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot -cores 2 >/tmp/emulator.log 2>&1 &
+          for attempt in {1..90}; do
+            [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]] && break
+            sleep 3
+          done
+          adb shell input keyevent 82 || { tail /tmp/emulator.log; exit 1; }
+          bash capture.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: screens/*.png
+          retention-days: 1
