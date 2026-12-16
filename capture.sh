@@ -1,6 +1,10 @@
 set -eu
 mkdir -p screens
 app=dev.routinedonut
+adb root || true
+adb wait-for-device
+sleep 3
+adb shell input keyevent 82
 adb shell settings put global auto_time 0
 adb shell settings put global auto_time_zone 0
 adb shell settings put system screen_off_timeout 1800000
@@ -37,15 +41,28 @@ snap() {
  adb exec-out cat /sdcard/tree.xml > /tmp/tree.xml
  python3 -c "import xml.etree.ElementTree as e;print([(x.get('text'),x.get('bounds')) for x in e.parse('/tmp/tree.xml').iter('node') if x.get('text')][:25])" || true
 }
+tap() {
+ local coords
+ coords=$(python3 - "$1" <<'PY'
+import xml.etree.ElementTree as e,re,sys
+for x in e.parse('/tmp/tree.xml').iter('node'):
+ if x.get('text') in sys.argv[1].split('|'):
+  a,b,c,d=map(int,re.findall(r'\d+',x.get('bounds')))
+  print((a+c)//2,(b+d)//2)
+  break
+PY
+)
+ adb shell input tap ${coords:-$2}
+}
 snap today
-adb shell input tap 260 1300
+tap '아침 산책' '260 1330'
 snap editor
 adb shell am force-stop "$app"
 adb shell am start -W -n "$app/.MainActivity"
 sleep 3
-adb shell input tap 540 2140
+tap '기록|History' '540 2150'
 snap history
-adb shell input tap 880 2140
+tap '설정|Settings' '880 2150'
 snap settings
 adb shell am force-stop "$app"
 adb shell wm density 240
@@ -54,5 +71,5 @@ sleep 3
 adb shell am start -W -n "$app/.MainActivity"
 sleep 4
 snap wide
-adb shell input tap 55 215
+tap '기록|History' '55 215'
 snap calendar

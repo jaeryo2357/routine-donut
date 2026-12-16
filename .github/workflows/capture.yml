@@ -21,10 +21,12 @@ jobs:
       - name: Prepare emulator
         run: |
           sudo chown "$USER" /dev/kvm
-          sdkmanager "emulator" "system-images;android-34;default;x86_64" >/dev/null
-          echo no | avdmanager create avd -n capture -k "system-images;android-34;default;x86_64" --force
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          sdkmanager "emulator" "system-images;android-34;google_apis;x86_64" >/dev/null
+          echo no | avdmanager create avd -n capture -k "system-images;android-34;google_apis;x86_64" --force
       - name: Run the app and capture the screen
         run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
           "$ANDROID_HOME/emulator/emulator" -avd capture -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot -cores 2 >/tmp/emulator.log 2>&1 &
           for attempt in {1..90}; do
             [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]] && break
